@@ -93,6 +93,7 @@ const UKAZKA_CASY = [
  [20.7, 21, 22.15, 22.5, 22.85, 23.15]];
 const PREDSTIH = 0.5; // o kolik dřív slova vyletí, aby dosedla se zpěvem
 const SRDCE = 7;    // kolik vteřin před koncem písničky se začne skládat srdce
+const TAJNE = 'miluji tě'; // schované ve hvězdách, ukáže se po klepnutí na velkou lilii
 const UPRAVA = false; // true = ukáže tlačítka pro přípravu
 const DAREK = false; // tlačítka pro přípravu ukáže adresa stránky s #uprava na konci
 /* ========================== */
@@ -175,6 +176,7 @@ void main(){vec3 w=p;float a=show,s=q.x,k=q.y;
  if(mode==2)w=ax*mod(p.z+t*2.2+warp,58.)+rt*p.x+up*p.y;
  if(mode==5){float u=clamp(show*1.7-k*.7,0.,1.);u=u*u*(3.-2.*u);float q0=p.x,x=sin(q0)*sin(q0)*sin(q0),y=(13.*cos(q0)-5.*cos(2.*q0)-2.*cos(3.*q0)-cos(4.*q0))/16.;
   vec3 h=vec3(0.,4.9,0.)-ax*2.6+(rt*x+up*(y+.1))*grow*(1.+p.y),g0=vec3(cos(p.z+t*.1),0.,sin(p.z+t*.1))*(3.+k*7.);w=mix(g0,h,u);w.y+=sin(u*3.1416)*2.;w+=vec3(sin(t+k*50.),cos(t*1.2+k*70.),0.)*.04;a=smoothstep(0.,.2,u);}
+ if(mode==7){float u=clamp(show*1.6-k*.6,0.,1.);u=u*u*(3.-2.*u);float a0=p.z+u*2.;w=mix(vec3(0.,4.9,0.)+vec3(cos(a0),sin(a0*1.7)*.8,sin(a0))*(.6+k*2.),wc+(rt*p.x+up*p.y)*grow,u);w+=rt*sin(u*3.1416)*sin(p.z)*1.6;w+=(rt*sin(t+k*50.)+up*cos(t*1.2+k*70.))*.012;a=smoothstep(0.,.25,u);}
  if(mode==6){w=wc-ax*p.x*9.;a*=pow(1.-p.x,2.);s*=1.-.7*p.x;}
  if(mode==4){float h=fract(k+t*.06);float an=p.y+h*9.+t*.5;float r=p.x*(.5+h*.9);w=vec3(cos(an)*r,h*6.4*grow,sin(an)*r);a*=smoothstep(0.,.1,h)*smoothstep(1.,.6,h);}
  gl_Position=M*vec4(w,1.);float d=gl_Position.w;
@@ -208,6 +210,10 @@ d=[];for(let i=0;i<700;i++)d.push(.25+R()*.9,R()*TAU,0,...pick([LIL,.4],[PNK,.2]
 const SPI=mesh(d,3,3,2);
 d=[];for(let i=0;i<2600*Q;i++){const edge=R()<.8;d.push(R()*TAU,edge?G()*.022:-Math.pow(R(),2)*.5,R()*TAU,...dim(pick([PNK,.55],[LIL,.25],[WH,1]),edge?.95:.45),.03+R()**3*.07,R())}
 const HRT=mesh(d,3,3,2);
+d=[];{const k=document.createElement('canvas'),w=k.width=900,h=k.height=260,x=k.getContext('2d',{willReadFrequently:true});x.font='italic 700 150px Georgia,"Times New Roman",serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(TAJNE,w/2,h/2,w-40);
+ const o=x.getImageData(0,0,w,h).data,b=[];for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2)if(o[(j*w+i)*4+3]>128)b.push([i,j]);
+ for(let i=0;b.length&&i<3200;i++){const q=b[R()*b.length|0];d.push((q[0]+R()*2)/w*2-1,(h/2-q[1]-R()*2)/w*2,R()*TAU,...dim(pick([PNK,.3],[LIL,.2],[WH,1]),.75),.028+R()**4*.06,R())}}
+const TAJ=mesh(d,3,3,2);
 d=[];for(let i=0;i<70;i++)d.push(i/70,0,0,...(i<4?WH:LIL),.5,.5);
 const MET=mesh(d,3,3,2);
 const QUAD=mesh([-1,-1,1,-1,-1,1,1,1],2);
@@ -230,7 +236,7 @@ const size=()=>{D=min(devicePixelRatio||1,small?2:1.75)*kv;W=innerWidth;H=innerH
 const proj=w=>{const c=[0,1,2,3].map(r=>w[0]*M[r]+w[1]*M[4+r]+w[2]*M[8+r]+M[12+r]);return[c[0]/c[3],c[1]/c[3],c[3]]};
 const bz=(p,t)=>{const u=1-t;return[0,1,2].map(i=>u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i])};
 const BOOM=6.5,END=14.5;  // kdy černá díra vybuchne a kdy je lilie hotová
-let warp=0,warpV=0,srdce=0,finT=99,met=null,dalsi=4;
+let warp=0,warpV=0,srdce=0,taj=0,tajT=0,finT=99,met=null,dalsi=4;
 let kick=0,voice=0,beats=0;
 let cur;const use=p=>{if(cur!==p){g.useProgram(p.p);cur=p}return p.u};
 let hv=0,mnoz=1,fF=1,fV=-1;  // hv: 1 = kreslí se hvězdičky
@@ -289,7 +295,8 @@ function frame(){
    if(po>0){const q=1-exp(-po*1.5);glow(3,[0,.1,0],[1,0,0],[0,0,1],17*q,[.85,.5,1],1.5*exp(-po*1.9));glow(3,[0,.3,0],rt,up,9*(1-exp(-po*2.2)),[1,.55,.9],.8*exp(-po*2.8))}}
   g.enable(g.DEPTH_TEST);u=use(PT)}
  pts(1,AIR,ss(.6,1,e));const tk=1-ss(.72,.98,e),st1=warpV>1?7:1;for(let j=0;j<st1;j++){g.uniform1f(u.warp,warp-j*warpV*.011);pts(2,TUN,tk*(1-j/st1)*(j?.75:1))}
- if(srdce>0){g.uniform1f(u.grow,(as<1?3.7:4.9)*(1+(calm?0:.035*(exp(-(((clock%1.5)*7-1)**2))+.7*exp(-(((clock%1.5)*7-3)**2))))));pts(5,HRT,srdce);g.uniform1f(u.grow,mf.gr)}
+ if(srdce>0){g.uniform1f(u.grow,(as<1?3.7:4.9)*(1+(calm?0:.035*(exp(-(((clock%1.5)*7-1)**2))+.7*exp(-(((clock%1.5)*7-3)**2))))));pts(5,HRT,srdce*(1-taj));g.uniform1f(u.grow,mf.gr)}
+ if(taj>0){g.uniform1f(u.grow,as<1?3.7:3.4);g.uniform3fv(u.wc,[0,as<1?9.7:8.7,0]);pts(7,TAJ,taj);g.uniform3fv(u.wc,wc);g.uniform1f(u.grow,mf.gr)}
  if(met){g.uniform3fv(u.wc,add(met.o,met.d,met.t*34));g.uniform3fv(u.ax,met.d);pts(6,MET,sin(min(1,met.t/.95)*PI));g.uniform3fv(u.wc,wc);g.uniform3fv(u.ax,ax)}
  pts(4,SPI,ss(BOOM+1.5,BOOM+3.5,T)*(1-.6*ss(12,14.5,T)));
  u=use(GLI);g.uniformMatrix4fv(u.M,false,M);g.uniform1f(u.px,px);g.uniform1f(u.t,clock);if(mf.form>.93)lily(mf,true);for(const p of fl)if(p.gr>.3)lily(p,true);
@@ -393,13 +400,14 @@ const AUTO=small?10:15,CAP=AUTO+(small?6:10);let auto=0,gapT=.4;
 function sprout(){const i=auto++,a=i*2.39996+1.1,r=2.7+Math.sqrt(i/AUTO)*6;plant([cos(a)*r,0,sin(a)*r])}
 function plant(w){const r=Math.hypot(w[0],w[2]),a=r<.01?R()*TAU:Math.atan2(w[2],w[0]),q=cl(r,2.4,10);if(plants.length>=CAP)plants.splice(0,1);plants.push({x:cos(a)*q,z:sin(a)*q,t:calm?9:0,s:(.36+R()*.22)*lp(1,.55,cl((sin(a)*cos(yaw+sway)+cos(a)*sin(yaw+sway))*q/7)),f:yaw+sway+(R()-.5)*1.1,k:plants.n=((plants.n??0)+1)%4})}
 function tap(x,y){const nx=x/W*2-1,ny=1-y/H*2,h=proj(head);B.classList.add('used');
- if(Math.hypot((nx-h[0])*as,ny-h[1])<F*2.3/h[2]){if(reb>2.5){reb=0;burst=1}wc=[0,0,0];wave=.001}
+ if(Math.hypot((nx-h[0])*as,ny-h[1])<F*2.3/h[2]){if(reb>2.5){reb=0;burst=1}tajT=6;if(calm){taj=1;setTimeout(()=>{taj=0;frame()},5000)}wc=[0,0,0];wave=.001}
  else{const d=add(add(ax.map(v=>-v),rt,nx*as/F),up,ny/F);const k=d[1]<-.02?-eye[1]/d[1]:40,w=add(eye,d,min(k,40));wc=[w[0],0,w[2]];wave=.001;plant(w)}
  if(calm)frame()}
 function tick(n){if(n-last<250){tm+=(n-last-tm)*.05;if(tm>27&&kv>.55&&n-kl>1500&&n>3000){kv-=.15;kl=n;size()}}const dt=min(.05,(n-last)/1000);last=n;clock+=dt;const hit=listen(dt);verse();if(st=='fly'){const b=T<BOOM;T+=dt;if(b&&T>=BOOM){wc=[0,0,0];wave=.001}if(T>=END)finish()}
  yaw+=vy*dt;vy*=exp(-dt*2.5);if(ptr.size)vy*=exp(-dt*12);sway+=((st=='done'?sin(clock*.22)*.4:0)-sway)*(1-exp(-dt*.5));
  for(const p of plants)p.t+=dt;if(st=='done'&&auto<AUTO&&((gapT-=dt)<0||(hit&&gapT<.35))){sprout();gapT=playing||spotOn()?1.2:.55}reb+=dt;finT+=dt;
  warpV=st=='fly'?46*ss(.1,1.6,T)*(1-ss(3,5.4,T)):0;warp+=warpV*dt;srdce=cl(srdce+(srdceCas()||konecHry&&finT<3?dt/3.2:-dt/2.5));  // srdce se složí, chvíli tluče a rozplyne se
+ tajT-=dt;taj=cl(taj+(tajT>0?dt/1.8:-dt/1.6));
  if(met){met.t+=dt;if(met.t>.95)met=null}else if((dalsi-=dt)<0&&ax){dalsi=3+R()*5;const sm=R()<.5?-1:1,w=as<1?9:24;met={t:0,d:nrm(add(add([0,0,0],rt,sm),up,-.35-R()*.4)),o:add(add(add([0,4,0],ax,-50),rt,-sm*(w*(.5+R()*.7))),up,9+R()*13)}}
  burst*=exp(-dt*1.1);if(wave)wave+=dt*.9;if(wave>4)wave=0;
  const mf=frame();if(mf.head)head=mf.head;
