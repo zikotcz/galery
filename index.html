@@ -92,6 +92,7 @@ const UKAZKA_CASY = [
  [17.7, 18, 18.4, 19, 19.7],
  [20.7, 21, 22.15, 22.5, 22.85, 23.15]];
 const PREDSTIH = 0.5; // o kolik dřív slova vyletí, aby dosedla se zpěvem
+const SRDCE = 7;    // kolik vteřin před koncem písničky se začne skládat srdce
 const UPRAVA = false; // true = ukáže tlačítka pro přípravu
 const DAREK = false; // tlačítka pro přípravu ukáže adresa stránky s #uprava na konci
 /* ========================== */
@@ -317,7 +318,8 @@ const NEJDE='Hudba ze Spotify se tady nenačetla. Otevři stránku v běžném p
 const PREVIEW=31000,spotOn=()=>!has&&!paused;
 const now=()=>has?(playing&&!au.paused?au.currentTime:null):paused?null:(pos+performance.now()-posAt)/1000;
 /* písnička zahraje jednou a skončí i s textem */
-let konecHry=false;function dohrano(){konecHry=true;if(!calm){finT=0;burst=1;wc=[0,0,0];wave=.001}else{srdce=1;frame();setTimeout(()=>{srdce=0;frame()},6000)}if(has)stop();else{paused=true;if(spot)spot.pause()}}
+let konecHry=false;const srdceCas=()=>{const s=now(),k=has?end||au.duration:dur<PREVIEW?dur/1000:end||dur/1000;return st=='done'&&s!=null&&k>0&&s>=k-SRDCE};
+function dohrano(){konecHry=true;if(!calm){finT=0;burst=1;wc=[0,0,0];wave=.001}else{srdce=1;frame();setTimeout(()=>{srdce=0;frame()},3500)}if(has)stop();else{paused=true;if(spot)spot.pause()}}
 function jump(){if(has)au.currentTime=from;else{jumped=posAt=performance.now();pos=from*1000;spot.seek(from)}}
 function spotOff(){if(spot)spot.pause();paused=true;spotDead=true;$('spot').hidden=true}
 function spotPlay(){if(spotDead){if(SPOTIFY)$('note').textContent=NEJDE;return}if(!spot)return;aim=true;if(dur){spot.seek(from);spot.resume()}else spot.play();
@@ -372,7 +374,7 @@ const zapis=()=>{$('txt').value=(ukaz?'#ukazka\n':'')+casy.map((s,i)=>'['+String
 $('undo').onclick=()=>{if(!ri)return;const s=max(0,casy.pop()-3);ri--;zapis();if(has)au.currentTime=s;else if(spot){jumped=posAt=performance.now();pos=s*1000;spot.seek(s)}nextRow()};
 $('lyr').onclose=()=>{if(rows&&(ukaz||end)){zapis();endTap()}else if(rows){$('txt').value+=rows.slice(ri).join('\n');endTap()}saveWords();stop();if(spot&&!paused)spot.pause()};$('ok').onclick=()=>$('lyr').close();
 let old='';if(UPRAVA||location.hash=='#uprava')try{old=localStorage.lilieText2||'';const u=JSON.parse(localStorage.lilieUsek2||'null');if(u&&u[1]&&!HUDBA)[from,end]=u}catch{}setWords(old||TEXT);if(end)$('part').textContent='Vybrat úsek znovu';if(DAREK||!(UPRAVA||location.hash=='#uprava'))B.classList.add('gift');
-if(calm)setInterval(()=>{const k=srdce;verse();if(!konecHry)srdce=0;if(k!==srdce)frame()},200);
+if(calm)setInterval(()=>{const k=srdce;verse();if(!konecHry)srdce=srdceCas()?1:0;if(k!==srdce)frame()},200);
 if(HUDBA){B.classList.add('gift');const[h,b]=HUDBA.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<a.length;i++)a[i]=bin.charCodeAt(i);load(new Blob([a],{type:h.slice(5).split(';')[0]}),ZACATEK,'')}
 else store('readonly',o=>{const q=o.get('x');q.onsuccess=()=>q.result&&!has&&load(q.result.blob,q.result.from,q.result.name)});
 /* lilie se sama rozrůstá: další vyrážejí ve spirále kolem ní */
@@ -386,7 +388,7 @@ function tap(x,y){const nx=x/W*2-1,ny=1-y/H*2,h=proj(head);B.classList.add('used
 function tick(n){if(n-last<250){tm+=(n-last-tm)*.05;if(tm>27&&kv>.55&&n-kl>1500&&n>3000){kv-=.15;kl=n;size()}}const dt=min(.05,(n-last)/1000);last=n;clock+=dt;const hit=listen(dt);verse();if(st=='fly'&&(T+=dt)>=END)finish();
  yaw+=vy*dt;vy*=exp(-dt*2.5);if(ptr.size)vy*=exp(-dt*12);sway+=((st=='done'?sin(clock*.22)*.4:0)-sway)*(1-exp(-dt*.5));
  for(const p of plants)p.t+=dt;if(st=='done'&&auto<AUTO&&((gapT-=dt)<0||(hit&&gapT<.35))){sprout();gapT=playing||spotOn()?1.2:.55}reb+=dt;finT+=dt;
- warpV=st=='fly'?46*ss(.1,1.6,T)*(1-ss(3,5.4,T)):0;warp+=warpV*dt;srdce=cl(srdce+(konecHry&&finT<7.5?dt/4:-dt/2.5));  // srdce se složí, chvíli tluče a rozplyne se
+ warpV=st=='fly'?46*ss(.1,1.6,T)*(1-ss(3,5.4,T)):0;warp+=warpV*dt;srdce=cl(srdce+(srdceCas()||konecHry&&finT<3?dt/3.2:-dt/2.5));  // srdce se složí, chvíli tluče a rozplyne se
  if(met){met.t+=dt;if(met.t>.95)met=null}else if((dalsi-=dt)<0&&ax){dalsi=3+R()*5;const sm=R()<.5?-1:1,w=as<1?9:24;met={t:0,d:nrm(add(add([0,0,0],rt,sm),up,-.35-R()*.4)),o:add(add(add([0,4,0],ax,-50),rt,-sm*(w*(.5+R()*.7))),up,9+R()*13)}}
  burst*=exp(-dt*1.1);if(wave)wave+=dt*.9;if(wave>4)wave=0;
  const mf=frame();if(mf.head)head=mf.head;
