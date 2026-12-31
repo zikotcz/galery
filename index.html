@@ -54,7 +54,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 const VZKAZ = 'Tady bude tvůj vzkaz pro ni.';
 const HUDBA = '';   // vyplní se samo, když stránku uložíš i s písničkou
 const ZACATEK = 0;  // od které vteřiny má písnička hrát
-const KONEC = 0;    // do které vteřiny; pak se úsek opakuje (0 = hraje celá)
+const KONEC = 0;    // do které vteřiny; pak se zastaví (0 = hraje celá)
 const SPOTIFY = 'https://open.spotify.com/track/3dkWBNGauRAVVgc5Ignoud';  // prázdné = bez Spotify
 const TEMPO = 90;   // údery za minutu: podle nich květy tančí, když hraje Spotify
 const TEXT = `Love me, love me, love me, love me
@@ -246,7 +246,7 @@ const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function wire(){if(!ac){ac=new(window.AudioContext||webkitAudioContext);an=ac.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.35;buf=new Uint8Array(an.frequencyBinCount);ac.createMediaElementSource(au).connect(an);an.connect(ac.destination)}ac.resume()}
 function play(){if(!has){spotPlay();return}wire();au.muted=false;au.currentTime=from;au.play().then(()=>{playing=true}).catch(()=>{$('err').textContent='Písnička se nespustila. Zkus to znovu.'});}
 function stop(){au.pause();playing=false;$('try').textContent='Poslechnout'}
-au.onended=()=>{au.currentTime=from;au.play()};
+au.onended=()=>dohrano();
 function load(b,f,n){blob=b;name=n;au.src=URL.createObjectURL(b);from=f;$('err').textContent='';au.onloadedmetadata=()=>{has=true;$('from').max=max(1,Math.floor(au.duration)-5);$('from').value=from;$('at').textContent=mmss(from);$('add').textContent='Vybrat jinou písničku';$('cut').hidden=false;$('save').hidden=false;spotOff();};au.onerror=()=>{has=false;$('cut').hidden=true;$('err').textContent='Tenhle soubor nejde přehrát. Zkus MP3.'}}
 const band=(a,b)=>{const k=ac.sampleRate/2048,i=max(1,Math.floor(a/k)),j=max(i+1,Math.ceil(b/k));let s=0;for(let q=i;q<j;q++)s+=buf[q];return s/(j-i)/255};
 function listen(dt){let hit=false;since+=dt;if(playing&&!au.paused){an.getByteFrequencyData(buf);const lo=band(35,130),mi=band(350,2800);top1=max(lo,top1*(1-dt*.08),.08);vt=max(mi,vt*(1-dt*.08),.08);
@@ -269,6 +269,8 @@ let spot=null,pos=0,posAt=0,paused=true,dur=0,beat=-1,aim=false,jumped=-9e9,spot
 const NEJDE='Hudba ze Spotify se tady nenačetla. Otevři stránku v běžném prohlížeči.';
 const PREVIEW=31000,spotOn=()=>!has&&!paused;
 const now=()=>has?(playing&&!au.paused?au.currentTime:null):paused?null:(pos+performance.now()-posAt)/1000;
+/* písnička zahraje jednou a skončí i s textem */
+let konecHry=false;function dohrano(){konecHry=true;if(has)stop();else{paused=true;if(spot)spot.pause()}}
 function jump(){if(has)au.currentTime=from;else{jumped=posAt=performance.now();pos=from*1000;spot.seek(from)}}
 function spotOff(){if(spot)spot.pause();paused=true;spotDead=true;$('spot').hidden=true}
 function spotPlay(){if(spotDead){if(SPOTIFY)$('note').textContent=NEJDE;return}if(!spot)return;aim=true;if(dur){spot.seek(from);spot.resume()}else spot.play();
@@ -277,7 +279,7 @@ if(SPOTIFY&&!HUDBA){$('spot').hidden=false;const fail=()=>{spotDead=true;$('spot
  window.onSpotifyIframeApiReady=api=>{if(spotDead)return;api.createController($('spotin'),{uri:'spotify:track:'+SPOTIFY.match(/track[/:](\w+)/)[1],width:'100%',height:80},c=>{
   c.addListener('ready',()=>{if(spot)return;spot=c;if(spotDead)c.pause();else if(st!='idle')spotPlay()});
   c.addListener('playback_update',e=>{const d=e.data,konec=d.duration>0&&d.position>=d.duration-60;dur=d.duration;paused=d.isPaused||d.isBuffering||!dur;  // bez délky ještě nehraje, i když tvrdí opak
-   if(konec&&!spotDead&&st!='idle'){if(performance.now()-jumped>1500){jumped=posAt=performance.now();pos=dur<PREVIEW?0:from*1000;line=-1;spot.seek(pos/1000);spot.resume()}return}
+   if(konec&&!spotDead&&st!='idle'){if(!konecHry)dohrano();paused=true;return}
    if(performance.now()-jumped>1200||Math.abs(d.position-pos)<2000){pos=d.position;posAt=performance.now()}
    if(aim&&!paused){aim=false;if(dur>=PREVIEW&&pos/1000<from-1)jump()}
    if(!paused&&st!='idle')$('note').textContent='';
@@ -288,7 +290,7 @@ let words=TEXT,song=[],line=-1,free=false,clip=0;const ZN=/\[(\d+):(\d+(?:\.\d+)
 const setWords=t=>{words=t;song=[];for(const l of t.split('\n')){const v=l.replace(ZN,'').trim();for(const m of l.matchAll(ZN))song.push([m[1]*60+ +m[2],v])}free=!song.length;if(free&&t.trim()){const v=t.split('\n').map(l=>l.trim()).filter(Boolean),n=v.map(l=>l.split(/\s+/).length+1.5),all=n.reduce((a,b)=>a+b),len=clip?clip/1000:end?end-from:v.length*4,o0=clip?0:from;
   for(let o=o0;o<(clip?1:end||from+900);o+=len){let q=o;v.forEach((l,i)=>{song.push([q,l]);q+=n[i]/all*len});if(end||clip)break}}
  song.sort((a,b)=>a[0]-b[0]);line=-1;$('words').textContent=t.trim()?'Upravit text':'Přidat text';$('save').hidden=!(t.trim()||has)};
-function verse(){let s=now();const c=!has&&dur&&dur<PREVIEW?dur:0;if(s!=null&&c!==clip){clip=c;setWords(words)}if(end&&s!=null&&s>=end&&!(!has&&dur<PREVIEW)&&performance.now()-jumped>1200){jump();s=from}let i=-1;const u=/^#ukazka$/m.test(words);if(s!=null&&u&&!clip)s=s%30;if(s!=null&&(!clip||free||u))while(i+1<song.length&&song[i+1][0]<=s)i++;else if(s==null&&line>=0&&(has?!au.ended:true)&&st!='idle')return;
+function verse(){let s=now();const c=!has&&dur&&dur<PREVIEW?dur:0;if(s!=null&&c!==clip){clip=c;setWords(words)}if(end&&s!=null&&s>=end&&!(!has&&dur<PREVIEW)&&performance.now()-jumped>1200){if(st=='idle'){jump();s=from}else{dohrano();s=null}}let i=-1;const u=/^#ukazka$/m.test(words);if(s!=null&&u&&!clip&&s>=30&&st!='idle'){dohrano();s=null}if(s!=null)konecHry=false;if(s!=null&&(!clip||free||u))while(i+1<song.length&&song[i+1][0]<=s)i++;else if(!konecHry&&s==null&&line>=0&&(has?!au.ended:true)&&st!='idle')return;
  if(i>=0&&s-song[i][0]>9)i=-1;if(i===line)return;line=i;const box=$('verse');
  for(const o of box.children)if(!o.dataset.out){o.dataset.out=1;const w=()=>o.remove();if(calm)w();else o.animate([{opacity:1},{opacity:0,transform:'translateY(-1.6em) scale(1.08)'}],{duration:600,easing:'ease-in',fill:'forwards'}).onfinish=w}
  if(i<0||!song[i][1])return;const d=document.createElement('div'),ws=song[i][1].split(/\s+/),room=(song[i+1]?.[0]??s+5)-s,step=min(130,room*450/ws.length);
@@ -304,7 +306,7 @@ $('part').onclick=()=>{const s=now(),say=t=>$('err').textContent=t,lab=t=>$('par
  if(!has&&dur<PREVIEW){say('Hraje jen ukázka. Přihlas se na Spotify, nebo přidej vlastní soubor.');return}
  if(ps==1){from=max(0,+(s-.3).toFixed(1));ps=2;lab('Konec je teď');say('Začátek '+mmss(from)+'. Klepni, až úsek skončí.');return}
  if(s<from+2){say('Konec musí být až po začátku '+mmss(from)+'.');return}
- end=+s.toFixed(1);ps=0;lab('Vybrat úsek znovu');say('Hraje dokola '+mmss(from)+' až '+mmss(end)+'.');$('from').value=from;$('at').textContent=mmss(from);setWords(words);keepPart();keep();jump()};
+ end=+s.toFixed(1);ps=0;lab('Vybrat úsek znovu');say('Vybráno '+mmss(from)+' až '+mmss(end)+'.');$('from').value=from;$('at').textContent=mmss(from);setWords(words);keepPart();keep();jump()};
 /* vyhodí nadpisy typu [Chorus] a vložené reklamy ze stránek s texty */
 const uklid=t=>{let skip=false;return t.split('\n').map(l=>l.trim()).filter(l=>{if(/^\[(?!\d)[^\]]*\]?$/.test(l)){skip=false;return false}if(/^You might also like$/i.test(l))skip=true;return l&&!skip}).join('\n')};
 let rows=null,ri=0,casy=[],ukaz=false;const nextRow=()=>{$('next').textContent=ri<rows.length?'Klepni, až začne:\n'+rows[ri]+(rows[ri+1]?'\n(pak: '+rows[ri+1]+')':''):'Hotovo, všechny verše mají čas.';if(ri>=rows.length)endTap()};
