@@ -18,6 +18,9 @@ button{font:inherit;font-weight:700;color:#2a0a5c;background:#e3ccff;border:0;bo
 .done button{background:#42178a;color:#f3e9ff}
 .fly button{opacity:0;pointer-events:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#start{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);min-height:72px;padding:12px 52px;font-size:28px;letter-spacing:.12em}
+.fly #start,.done #start{display:none}
+#spot{transition:opacity .8s}body:not(.fly):not(.done):not(.priprava) #spot{opacity:0;pointer-events:none}
 #note{margin:0;font-weight:700;text-shadow:0 0 8px #160638,0 0 3px #160638}#note:empty{display:none}
 #song{display:grid;justify-items:center;gap:10px;pointer-events:auto}.fly #song,.done #song,.gift #song{display:none}
 #file{position:absolute;width:1px;height:1px;opacity:0}
@@ -41,10 +44,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style></head><body>
 <canvas id="c" role="img" aria-label="Fialový vesmír, ve kterém roste a rozkvétá zářící lilie"></canvas>
 <p id="msg"></p>
+<button id="start" type="button">START</button>
 <footer><div id="verse" aria-live="off"></div><p id="tip">Dotkni se lilie nebo klepni vedle ní</p><div id="song"><div id="pick"><label id="add" for="file">Přidat písničku</label><button id="part" type="button">Vybrat úsek</button><button id="words" type="button">Přidat text</button><button id="save" type="button" hidden>Uložit hotové přání</button></div><input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg">
 <div id="cut" hidden><label for="from">Začít od <output id="at">0:00</output></label><input id="from" type="range" min="0" max="100" step="0.5" value="0"><button id="try" type="button">Poslechnout</button></div>
 <p id="err" role="status"></p></div>
-<p id="note" role="status">Klepni kamkoli</p><div id="spot" hidden><div id="spotin"></div></div>
+<p id="note" role="status"></p><div id="spot" hidden><div id="spotin"></div></div>
 </footer>
 <dialog id="lyr"><label for="txt">Text písničky, každý verš na nový řádek</label><textarea id="txt" spellcheck="false"></textarea>
 <p id="next" role="status"></p><div id="lb"><button id="tap" type="button">Načasovat podle hudby</button><button id="undo" type="button" hidden>O verš zpět</button><button id="ok" type="button">Hotovo</button></div></dialog>
@@ -92,7 +96,7 @@ const DAREK = false; // tlačítka pro přípravu ukáže adresa stránky s #upr
 const ZDROJ=document.documentElement.outerHTML;
 const $=i=>document.getElementById(i),cv=$('c'),B=document.body;$('msg').textContent=VZKAZ;
 const g=cv.getContext('webgl2',{antialias:true,alpha:false});
-if(!g){$('note').remove();$('tip').remove();B.className='done';$('msg').textContent='Tenhle prohlížeč neumí 3D grafiku. Zkus to prosím v jiném.'}
+if(!g){$('start').remove();$('note').remove();$('tip').remove();B.className='done';$('msg').textContent='Tenhle prohlížeč neumí 3D grafiku. Zkus to prosím v jiném.'}
 else{
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const {PI,sin,cos,min,max,exp,random:R}=Math,TAU=PI*2,lp=(a,b,t)=>a+(b-a)*t,cl=(x,a=0,b=1)=>min(b,max(a,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
@@ -259,6 +263,7 @@ function frame(){
 const END=13;let head=[0,4.7,0];
 function finish(){st='done';T=END;B.className='done';if(calm)while(auto<AUTO)sprout()}
 function start(){st='fly';$('note').textContent='';if(now()==null)play();else if(has)wire();plants.length=0;auto=0;gapT=.4;zoom=1;pit=.2;vy=0;reb=9;yaw=0;if(calm){finish();frame();return}T=0;st='fly';B.className='fly'}
+$('start').onclick=()=>{if(st=='idle')start()};
 addEventListener('keydown',e=>{if(st=='idle'&&(e.key=='Enter'||e.key==' ')&&e.target==B)start()});
 /* hudba: basy udávají rytmus, zpěv rozzáří a otevírá květ */
 const au=new Audio;let ac,an,buf,from=ZACATEK,end=KONEC,has=false,playing=false,avg=0,top1=.1,vt=.1,since=9,blob=null,name='';au.preload='auto';
