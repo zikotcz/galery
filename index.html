@@ -54,7 +54,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 const VZKAZ = 'Tady bude tvůj vzkaz pro ni.';
 const HUDBA = '';   // vyplní se samo, když stránku uložíš i s písničkou
 const ZACATEK = 0;  // od které vteřiny má písnička hrát
-const KONEC = 0;    // do které vteřiny; pak se zastaví (0 = hraje celá)
+const KONEC = 41;   // do které vteřiny; pak se zastaví (0 = hraje celá)
 const SPOTIFY = 'https://open.spotify.com/track/3dkWBNGauRAVVgc5Ignoud';  // prázdné = bez Spotify
 const TEMPO = 90;   // údery za minutu: podle nich květy tančí, když hraje Spotify
 const TEXT = `Love me, love me, love me, love me
@@ -290,7 +290,7 @@ let words=TEXT,song=[],line=-1,free=false,clip=0;const ZN=/\[(\d+):(\d+(?:\.\d+)
 const setWords=t=>{words=t;song=[];for(const l of t.split('\n')){const v=l.replace(ZN,'').trim();for(const m of l.matchAll(ZN))song.push([m[1]*60+ +m[2],v])}free=!song.length;if(free&&t.trim()){const v=t.split('\n').map(l=>l.trim()).filter(Boolean),n=v.map(l=>l.split(/\s+/).length+1.5),all=n.reduce((a,b)=>a+b),len=clip?clip/1000:end?end-from:v.length*4,o0=clip?0:from;
   for(let o=o0;o<(clip?1:end||from+900);o+=len){let q=o;v.forEach((l,i)=>{song.push([q,l]);q+=n[i]/all*len});if(end||clip)break}}
  song.sort((a,b)=>a[0]-b[0]);line=-1;$('words').textContent=t.trim()?'Upravit text':'Přidat text';$('save').hidden=!(t.trim()||has)};
-function verse(){let s=now();const c=!has&&dur&&dur<PREVIEW?dur:0;if(s!=null&&c!==clip){clip=c;setWords(words)}if(end&&s!=null&&s>=end&&!(!has&&dur<PREVIEW)&&performance.now()-jumped>1200){if(st=='idle'){jump();s=from}else{dohrano();s=null}}let i=-1;const u=/^#ukazka$/m.test(words);if(s!=null&&u&&!clip&&s>=30&&st!='idle'){dohrano();s=null}if(s!=null)konecHry=false;if(s!=null&&(!clip||free||u))while(i+1<song.length&&song[i+1][0]<=s)i++;else if(!konecHry&&s==null&&line>=0&&(has?!au.ended:true)&&st!='idle')return;
+function verse(){let s=now();const c=!has&&dur&&dur<PREVIEW?dur:0;if(s!=null&&c!==clip){clip=c;setWords(words)}if(end&&s!=null&&s>=end&&!(!has&&dur<PREVIEW)&&performance.now()-jumped>1200){if(rows){$('next').textContent='Úsek skončil. Verše, které v něm zazněly, mají čas. Dej Hotovo.';zapis();endTap();stop();if(!has&&spot)spot.pause();return}if(st=='idle'){jump();s=from}else{dohrano();s=null}}let i=-1;const u=/^#ukazka$/m.test(words);if(s!=null&&u&&!clip&&s>=30&&st!='idle'){dohrano();s=null}if(s!=null)konecHry=false;if(s!=null&&(!clip||free||u))while(i+1<song.length&&song[i+1][0]<=s)i++;else if(!konecHry&&s==null&&line>=0&&(has?!au.ended:true)&&st!='idle')return;
  if(i>=0&&s-song[i][0]>9)i=-1;if(i===line)return;line=i;const box=$('verse');
  for(const o of box.children)if(!o.dataset.out){o.dataset.out=1;const w=()=>o.remove();if(calm)w();else o.animate([{opacity:1},{opacity:0,transform:'translateY(-1.6em) scale(1.08)'}],{duration:600,easing:'ease-in',fill:'forwards'}).onfinish=w}
  if(i<0||!song[i][1])return;const d=document.createElement('div'),ws=song[i][1].split(/\s+/),room=(song[i+1]?.[0]??s+5)-s,step=min(130,room*450/ws.length);
@@ -313,14 +313,14 @@ let rows=null,ri=0,casy=[],ukaz=false;const nextRow=()=>{$('next').textContent=r
 function endTap(){rows=null;$('lyr').classList.remove('jede');$('undo').hidden=true;$('tap').textContent='Načasovat znovu'}
 function saveWords(){setWords(uklid($('txt').value));try{localStorage.lilieText=words}catch{}}
 $('words').onclick=()=>{$('txt').value=words;$('next').textContent='';$('lyr').showModal()};
-$('tap').onclick=()=>{if(!rows){rows=uklid($('txt').value.replace(ZN,'').replace(/^#ukazka$/m,'')).split('\n').map(l=>l.trim()).filter(Boolean);ri=0;if(!rows.length){rows=null;$('next').textContent='Nejdřív sem vlož text.';return}casy=[];from=end=0;keepPart();$('part').textContent='Vybrat úsek';$('lyr').classList.add('jede');$('undo').hidden=false;$('txt').value='';$('tap').textContent='Teď!';play();nextRow();return}
+$('tap').onclick=()=>{if(!rows){rows=uklid($('txt').value.replace(ZN,'').replace(/^#ukazka$/m,'')).split('\n').map(l=>l.trim()).filter(Boolean);ri=0;if(!rows.length){rows=null;$('next').textContent='Nejdřív sem vlož text.';return}casy=[];$('lyr').classList.add('jede');$('undo').hidden=false;$('txt').value='';$('tap').textContent='Teď!';play();nextRow();return}
  const s=now();if(s==null){$('next').textContent='Hudba ještě nehraje, zkus to za chvilku.\n'+rows[ri];return}
  ukaz=!has&&dur<PREVIEW;if(ukaz&&s>=dur/1000-.1){zapis();endTap();$('next').textContent='Ukázka skončila. Verše, které v ní zazněly, mají čas. Dej Hotovo.';return}
  casy.push(max(0,s-.2));zapis();ri++;nextRow()};
 const zapis=()=>{$('txt').value=(ukaz?'#ukazka\n':'')+casy.map((s,i)=>'['+String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(2).padStart(5,'0')+'] '+rows[i]+'\n').join('');$('txt').scrollTop=1e6};
 $('undo').onclick=()=>{if(!ri)return;const s=max(0,casy.pop()-3);ri--;zapis();if(has)au.currentTime=s;else if(spot){jumped=posAt=performance.now();pos=s*1000;spot.seek(s)}nextRow()};
-$('lyr').onclose=()=>{if(rows&&ukaz){zapis();endTap()}else if(rows){$('txt').value+=rows.slice(ri).join('\n');endTap()}saveWords();stop();if(spot&&!paused)spot.pause()};$('ok').onclick=()=>$('lyr').close();
-let old='';if(!DAREK)try{old=localStorage.lilieText||'';const u=JSON.parse(localStorage.lilieUsek||'null');if(u&&!HUDBA)[from,end]=u}catch{}setWords(old||TEXT);if(end)$('part').textContent='Vybrat úsek znovu';if(DAREK||!(UPRAVA||location.hash=='#uprava'))B.classList.add('gift');
+$('lyr').onclose=()=>{if(rows&&(ukaz||end)){zapis();endTap()}else if(rows){$('txt').value+=rows.slice(ri).join('\n');endTap()}saveWords();stop();if(spot&&!paused)spot.pause()};$('ok').onclick=()=>$('lyr').close();
+let old='';if(!DAREK)try{old=localStorage.lilieText||'';const u=JSON.parse(localStorage.lilieUsek||'null');if(u&&u[1]&&!HUDBA)[from,end]=u}catch{}setWords(old||TEXT);if(end)$('part').textContent='Vybrat úsek znovu';if(DAREK||!(UPRAVA||location.hash=='#uprava'))B.classList.add('gift');
 if(calm)setInterval(verse,200);
 if(HUDBA){B.classList.add('gift');const[h,b]=HUDBA.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<a.length;i++)a[i]=bin.charCodeAt(i);load(new Blob([a],{type:h.slice(5).split(';')[0]}),ZACATEK,'')}
 else store('readonly',o=>{const q=o.get('x');q.onsuccess=()=>q.result&&!has&&load(q.result.blob,q.result.from,q.result.name)});
