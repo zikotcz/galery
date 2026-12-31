@@ -207,7 +207,7 @@ function frame(){
  return mf}
 const END=13;let head=[0,4.7,0];
 function finish(){st='done';T=END;B.className='done';go.textContent='Znovu';if(calm)while(auto<AUTO)sprout()}
-function start(){play();plants.length=0;auto=0;gapT=.4;zoom=1;pit=.2;vy=0;reb=9;yaw=0;if(calm){finish();frame();return}T=0;st='fly';B.className='fly'}
+function start(){if(st!='idle'||now()==null)play();else if(has)wire();plants.length=0;auto=0;gapT=.4;zoom=1;pit=.2;vy=0;reb=9;yaw=0;if(calm){finish();frame();return}T=0;st='fly';B.className='fly'}
 go.onclick=start;
 /* hudba: basy udávají rytmus, zpěv rozzáří a otevírá květ */
 const au=new Audio;let ac,an,buf,from=ZACATEK,has=false,playing=false,avg=0,top1=.1,vt=.1,since=9,blob=null,name='';au.preload='auto';
@@ -216,7 +216,7 @@ function wire(){if(!ac){ac=new(window.AudioContext||webkitAudioContext);an=ac.cr
 function play(){if(!has){spotPlay();return}wire();au.muted=false;au.currentTime=from;au.play().then(()=>{playing=true}).catch(()=>{$('err').textContent='Písnička se nespustila. Zkus to znovu.'});$('mute').hidden=false;$('mute').textContent='Ztlumit'}
 function stop(){au.pause();playing=false;$('try').textContent='Poslechnout'}
 au.onended=()=>{au.currentTime=from;au.play()};
-function load(b,f,n){blob=b;name=n;au.src=URL.createObjectURL(b);from=f;$('err').textContent='';au.onloadedmetadata=()=>{has=true;$('from').max=max(1,Math.floor(au.duration)-5);$('from').value=from;$('at').textContent=mmss(from);$('add').textContent='Vybrat jinou písničku';$('cut').hidden=false;$('save').hidden=false;spotOff()};au.onerror=()=>{has=false;$('cut').hidden=true;$('err').textContent='Tenhle soubor nejde přehrát. Zkus MP3.'}}
+function load(b,f,n){blob=b;name=n;au.src=URL.createObjectURL(b);from=f;$('err').textContent='';au.onloadedmetadata=()=>{has=true;$('from').max=max(1,Math.floor(au.duration)-5);$('from').value=from;$('at').textContent=mmss(from);$('add').textContent='Vybrat jinou písničku';$('cut').hidden=false;$('save').hidden=false;spotOff();if(HUDBA&&st=='idle'){au.currentTime=from;au.play().then(()=>{wire();playing=true;$('mute').hidden=false}).catch(()=>{})}};au.onerror=()=>{has=false;$('cut').hidden=true;$('err').textContent='Tenhle soubor nejde přehrát. Zkus MP3.'}}
 const band=(a,b)=>{const k=ac.sampleRate/2048,i=max(1,Math.floor(a/k)),j=max(i+1,Math.ceil(b/k));let s=0;for(let q=i;q<j;q++)s+=buf[q];return s/(j-i)/255};
 function listen(dt){let hit=false;since+=dt;if(playing&&!au.paused){an.getByteFrequencyData(buf);const lo=band(35,130),mi=band(350,2800);top1=max(lo,top1*(1-dt*.08),.08);vt=max(mi,vt*(1-dt*.08),.08);
   if(lo>avg*1.12+.015&&lo>top1*.6&&since>.27){hit=true;since=0;kick=1;side=-side;cv.dataset.beats=++beats;if(beats%8==0&&!wave){wc=[0,0,0];wave=.001}}
@@ -235,15 +235,15 @@ $('save').onclick=()=>{const out=h=>{const js=v=>JSON.stringify(v).replace(/</g,
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='Pro tebe.html';a.click();$('err').textContent='Uloženo jako „Pro tebe.html“.'};
  if(has&&blob){const rd=new FileReader;rd.onload=()=>out(rd.result);rd.readAsDataURL(blob)}else out('')};
 /* Spotify: oficiální přehrávač, stránka z něj čte jen čas */
-let spot=null,spotGo=false,pos=0,posAt=0,paused=true,dur=0,beat=-1,spotDead=!SPOTIFY;
+let spot=null,pos=0,posAt=0,paused=true,dur=0,beat=-1,spotDead=!SPOTIFY;
 const PREVIEW=31000,spotOn=()=>!has&&!paused;
 const now=()=>has?(playing&&!au.paused?au.currentTime:null):paused?null:(pos+performance.now()-posAt)/1000;
 function spotOff(){if(spot)spot.pause();paused=true;spotDead=true;$('spot').hidden=true}
-function spotPlay(){if(spotDead)return;if(!spot){spotGo=true;return}if(dur){spot.seek(0);spot.resume()}else spot.play();
+function spotPlay(){if(spotDead||!spot)return;if(dur){spot.seek(0);spot.resume()}else spot.play();
  setTimeout(()=>{if(paused&&!has&&!spotDead){$('tip').textContent='Hudbu pustíš tlačítkem ▶ v přehrávači';B.classList.remove('used')}},5000)}
 if(SPOTIFY&&!HUDBA){$('spot').hidden=false;const fail=()=>{spotDead=true;$('spot').hidden=true;$('err').textContent='Spotify se nenačetlo. Můžeš přidat vlastní soubor s písničkou.'};
  window.onSpotifyIframeApiReady=api=>{if(spotDead)return;api.createController($('spotin'),{uri:'spotify:track:'+SPOTIFY.match(/track[/:](\w+)/)[1],width:'100%',height:80},c=>{
-  c.addListener('ready',()=>{if(spot)return;spot=c;if(spotDead)c.pause();else if(spotGo)spotPlay()});
+  c.addListener('ready',()=>{if(spot)return;spot=c;if(spotDead)c.pause();else spotPlay()});
   c.addListener('playback_update',e=>{const d=e.data;pos=d.position;posAt=performance.now();paused=d.isPaused;dur=d.duration;
    if(!paused)$('tip').textContent=dur&&dur<PREVIEW?'Hraje jen ukázka. Celou písničku pustí přihlášení na Spotify.':'Dotkni se lilie nebo klepni vedle ní'})})};
  const q=document.createElement('script');q.src='https://open.spotify.com/embed/iframe-api/v1';q.async=true;q.onerror=fail;document.head.append(q);setTimeout(()=>{if(!spot&&!spotDead)fail()},12000)}
