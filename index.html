@@ -246,7 +246,7 @@ if(SPOTIFY&&!HUDBA){$('spot').hidden=false;const fail=()=>{spotDead=true;$('spot
   c.addListener('ready',()=>{if(spot)return;spot=c;if(spotDead)c.pause();else if(spotGo)spotPlay()});
   c.addListener('playback_update',e=>{const d=e.data;pos=d.position;posAt=performance.now();paused=d.isPaused;dur=d.duration;
    if(!paused)$('tip').textContent=dur&&dur<PREVIEW?'Hraje jen ukázka. Celou písničku pustí přihlášení na Spotify.':'Dotkni se lilie nebo klepni vedle ní'})})};
- const q=document.createElement('script');q.src='https://open.spotify.com/embed/iframe-api/v1';q.async=true;q.onerror=fail;document.head.append(q)}
+ const q=document.createElement('script');q.src='https://open.spotify.com/embed/iframe-api/v1';q.async=true;q.onerror=fail;document.head.append(q);setTimeout(()=>{if(!spot&&!spotDead)fail()},12000)}
 /* text: slova vyletují z květu přesně podle času písničky */
 let words=TEXT,song=[],line=-1;const ZN=/\[(\d+):(\d+(?:\.\d+)?)\]/g;
 const setWords=t=>{words=t;song=[];for(const l of t.split('\n')){const v=l.replace(ZN,'').trim();for(const m of l.matchAll(ZN))song.push([m[1]*60+ +m[2],v])}song.sort((a,b)=>a[0]-b[0]);line=-1;$('words').textContent=t.trim()?'Upravit text':'Přidat text';$('save').hidden=!(t.trim()||has)};
