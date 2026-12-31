@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="cs"><head><meta charset="utf-8">
 <title>Lilie ve vesmíru</title>
-<meta property="og:title" content="Lilie ve vesmíru"><meta property="og:description" content="Zapni si zvuk a dej START"><meta property="og:type" content="website"><meta property="og:url" content="https://zikotcz.github.io/galery/"><meta property="og:image" content="https://zikotcz.github.io/galery/nahled.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Lilie ve vesmíru"><meta property="og:description" content="Zapni si zvuk a pusť písničku"><meta property="og:type" content="website"><meta property="og:url" content="https://zikotcz.github.io/galery/"><meta property="og:image" content="https://zikotcz.github.io/galery/nahled.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="An interactive 3D greeting in Czech. Tap to fly through a purple particle space to a slowly turning galaxy, where a glowing pink lily grows from the centre and blooms. Drag to look around, pinch or scroll to zoom, touch the petals to move them, tap the lily to make it bloom again and tap the space around it to plant more lilies. A person can add their own song file, and the flowers then move to its beat. Also known as a space flower, 3D lily or galaxy flower.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap">
 <style>
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overflow:hidden;overflow:clip}
 body{color-scheme:dark;background:#160638;color:#fff;font:500 17px/1.5 Quicksand,"Trebuchet MS",sans-serif;overflow:hidden;position:relative;user-select:none;-webkit-user-select:none}
 #rohy{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 85% 75% at 50% 48%,transparent 55%,rgba(4,0,16,.62))}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
@@ -22,10 +22,15 @@ button{font:inherit;font-weight:700;color:#2a0a5c;background:#e3ccff;border:0;bo
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #start{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);min-height:72px;padding:12px 52px;font-size:28px;letter-spacing:.12em}
 #start{box-shadow:0 0 40px #a45bff;transition:transform .7s ease-in,opacity .6s,visibility .7s}
-.fly #start,.done #start{opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-50%) scale(3)}
+.fly #start,.done #start{opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-50%) scale(1.5)}
 #verse i{position:absolute;left:0;top:0;width:7px;height:7px;margin:-3px;border-radius:50%;background:radial-gradient(#fff,#ff9be6 45%,transparent 70%);opacity:0}
 @media(prefers-reduced-motion:no-preference){#start{animation:dech 2.4s ease-in-out infinite}.fly #start,.done #start{animation:none}@keyframes dech{50%{box-shadow:0 0 80px #ff74d8,0 0 24px #e3ccff}}}
-#spot{transition:opacity .8s}body:not(.fly):not(.done):not(.priprava) #spot{opacity:0;pointer-events:none}
+/* na začátku je přehrávač uprostřed; play na něm všechno spustí a přehrávač sjede dolů */
+#spot iframe{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));width:min(400px,90vw)!important;height:80px;border-radius:12px;transform:translateX(-50%);transition:bottom .6s cubic-bezier(.4,0,.2,1),box-shadow .6s}
+.cekam #start{display:none}.cekam #spot iframe{bottom:calc(50% - 40px);box-shadow:0 0 50px #a45bff}
+#vyzva,#bez{display:none}.cekam #vyzva{display:block;position:absolute;z-index:1;inset:auto 0 calc(50% + 66px);margin:0;padding:0 24px;text-align:center;font-size:22px;font-weight:700;text-shadow:0 0 14px #160638,0 0 26px #a45bff;pointer-events:none}
+.cekam.dlouho #bez{display:block;position:absolute;z-index:1;left:50%;top:calc(50% + 66px);transform:translateX(-50%);min-height:44px;padding:8px 18px;background:none;box-shadow:none;color:#e3ccff;font-size:15px;text-decoration:underline}
+@media(prefers-reduced-motion:no-preference){.cekam #spot iframe{animation:zar 2.4s ease-in-out infinite}@keyframes zar{50%{box-shadow:0 0 90px #ff74d8,0 0 26px #e3ccff}}}
 #note{margin:0;font-weight:700;text-shadow:0 0 8px #160638,0 0 3px #160638}#note:empty{display:none}
 #song{display:grid;justify-items:center;gap:10px;pointer-events:auto}.fly #song,.done #song,.gift #song{display:none}
 #file{position:absolute;width:1px;height:1px;opacity:0}
@@ -49,7 +54,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style></head><body>
 <canvas id="c" role="img" aria-label="Fialový vesmír, ve kterém roste a rozkvétá zářící lilie"></canvas><div id="rohy"></div>
 <p id="msg"></p>
-<button id="start" type="button">START</button>
+<button id="start" type="button">START</button><p id="vyzva" role="status">Načítám písničku…</p><button id="bez" type="button">Pokračovat bez hudby</button>
 <footer><div id="verse" aria-live="off"></div><p id="tip">Dotkni se lilie nebo klepni vedle ní</p><div id="song"><div id="pick"><label id="add" for="file">Přidat písničku</label><button id="part" type="button">Vybrat úsek</button><button id="words" type="button">Přidat text</button><button id="save" type="button" hidden>Uložit hotové přání</button></div><input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg">
 <div id="cut" hidden><label for="from">Začít od <output id="at">0:00</output></label><input id="from" type="range" min="0" max="100" step="0.5" value="0"><button id="try" type="button">Poslechnout</button></div>
 <p id="err" role="status"></p></div>
@@ -175,7 +180,7 @@ void main(){float b=q.x*g;vec2 r=q.zw;vec3 T=normalize(bz(min(b+.01,1.))-bz(max(
  vec3 w=bz(b)+(S*cos(q.y)+U*sin(q.y))*R*1.08;${ROZ}gl_Position=M*vec4(w,1.);${TWK}vc=vec4(mix(mix(c0,c1,q.x)*1.9+.08,vec3(1.),big*.5)*a,big);}`,STF);
 /* částice prostoru: 0 galaxie, 1 vzduch kolem, 2 přílet, 3 hvězdy, 4 spirála kolem stonku */
 const PT=prog(`layout(location=0)in vec3 p;layout(location=1)in vec3 c;layout(location=2)in vec2 q;uniform mat4 M;uniform float t,px,show,wave,grow,warp;uniform vec3 wc,ax,rt,up;uniform int mode;out vec3 vc;out float kr;
-vec3 mp(float k,float T,float g,float ro){float ph=k*2.4+T*(.40+.05*k)*(mod(k,2.)*2.-1.),R=(2.55+.75*sin(T*.31+k*2.1))*(1.+ro)*g;return vec3(cos(ph)*R,4.9+g*(.35+1.35*sin(T*.47+k*1.7)+.4*sin(T*1.3+k)),sin(ph)*R);}
+vec3 mp(float k,float T,float g,float ro){float ph=k*1.257+T*.24+.45*sin(T*.19+k*2.3),R=(3.45+.4*sin(T*.23+k*2.1))*(1.+ro)*g;return vec3(cos(ph)*R,4.9+g*(-.1+1.25*sin(T*.29+k*1.7)+.16*sin(T*2.1+k*3.)),sin(ph)*R);}
 void main(){vec3 w=p;kr=0.;float a=show,s=q.x,k=q.y;
  if(mode==0){float an=p.y+t*.06+warp*5./(1.+p.x*.35),pr=p.x*(1.-warp*exp(-p.x*.05));w=vec3(cos(an)*pr,p.z+sin(t*.7+k*60.)*.03,sin(an)*pr);a*=smoothstep(0.,1.,show*2.4-p.x/16.);
   float d=length(w.xz-wc.xz),e=exp(-pow((d-wave*7.)/.7,2.))*exp(-wave*1.3)*step(.001,wave);w.y+=e*1.5*(.4+k);a*=1.+e*2.5;}
@@ -184,7 +189,8 @@ void main(){vec3 w=p;kr=0.;float a=show,s=q.x,k=q.y;
  if(mode==5){float u=clamp(show*1.7-k*.7,0.,1.);u=u*u*(3.-2.*u);float q0=p.x,x=sin(q0)*sin(q0)*sin(q0),y=(13.*cos(q0)-5.*cos(2.*q0)-2.*cos(3.*q0)-cos(4.*q0))/16.;
   vec3 h=vec3(0.,4.9,0.)-ax*2.6+(rt*x+up*(y+.1))*grow*(1.+p.y),g0=vec3(cos(p.z+t*.1),0.,sin(p.z+t*.1))*(3.+k*7.);w=mix(g0,h,u);w.y+=sin(u*3.1416)*2.;w+=vec3(sin(t+k*50.),cos(t*1.2+k*70.),0.)*.04;a=smoothstep(0.,.2,u);}
  if(mode==7){float u=clamp(show*1.6-k*.6,0.,1.);u=u*u*(3.-2.*u);float a0=p.z+u*2.;w=mix(vec3(0.,4.9,0.)+vec3(cos(a0),sin(a0*1.7)*.8,sin(a0))*(.6+k*2.),wc+(rt*p.x+up*p.y)*grow,u);w+=rt*sin(u*3.1416)*sin(p.z)*1.6;w+=(rt*sin(t+k*50.)+up*cos(t*1.2+k*70.))*.012;a=smoothstep(0.,.25,u);}
- if(mode==8){float g=smoothstep(0.,1.,(show-p.y*.8-p.x)/4.);w=mp(p.y,t-p.x,g,grow)+vec3(sin(k*90.+t),-p.x*.55+cos(k*70.),cos(k*50.+t))*(.05+p.x*.10);a=step(.001,g)*pow(1.-p.x/1.9,2.)*.85;}
+ if(mode==8){float g=smoothstep(0.,1.,(show-p.y*.8-p.x)/4.);w=mp(p.y,t-p.x,g,grow)+vec3(sin(k*90.+t),-p.x*.55+cos(k*70.),cos(k*50.+t))*(.05+p.x*.10);a=step(.001,g)*pow(1.-p.x/1.9,2.)*.85*(1.-smoothstep(8.5,12.,show-p.y*.9));}
+ if(mode==9){float ag=show-k*5.2;float zi=2.6+fract(k*37.)*2.;ag=max(ag,0.);w=mp(p.z,t-ag*.8,1.,grow)+(rt*p.x+up*p.y)*(1.+ag*.35)+vec3(sin(k*91.+t*.7),.35+cos(k*53.)*.8,cos(k*77.+t*.6))*ag*.28;a=step(k*5.2,show)*smoothstep(0.,.12,ag)*pow(max(1.-ag/zi,0.),1.3);}
  if(mode==6){w=wc-ax*p.x*9.;a*=pow(1.-p.x,2.);s*=1.-.7*p.x;}
  if(mode==4){float h=fract(k+t*.06);float an=p.y+h*9.+t*.5;float r=p.x*(.5+h*.9);w=vec3(cos(an)*r,h*6.4*grow,sin(an)*r);a*=smoothstep(0.,.1,h)*smoothstep(1.,.6,h);}
  gl_Position=M*vec4(w,1.);float d=gl_Position.w;
@@ -193,11 +199,11 @@ void main(){vec3 w=p;kr=0.;float a=show,s=q.x,k=q.y;
 `in vec3 vc;in float kr;out vec4 o;void main(){vec2 p=abs(gl_PointCoord-.5)*2.;float d=length(p);float b=smoothstep(1.,.3,d)*(1.+.5*smoothstep(.5,0.,d)),x=exp(-p.x*22.)*pow(max(1.-p.y,0.),2.)+exp(-p.y*22.)*pow(max(1.-p.x,0.),2.)+1.6*exp(-d*d*60.)+.12*pow(max(1.-d,0.),2.);o=vec4(vc*mix(b,x,kr),1.);}`);
 /* motýli: dvě křídla ze světla, tvar i kresba se počítají v obrázku */
 const MOT=prog(`layout(location=0)in vec2 p;uniform mat4 M;uniform vec3 O,X,Y;out vec2 v;void main(){v=vec2(p.x*.5+.5,p.y);gl_Position=M*vec4(O+X*v.x+Y*v.y,1.);}`,
-`in vec2 v;out vec4 o;uniform vec3 c,c2;uniform float t,k;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
-void main(){float r=length(v),a=atan(v.y,v.x),R=.2+.78*exp(-pow(abs(a-.62)/.62,3.))+.52*exp(-pow(abs(a+.72)/.58,3.))+.022*sin(a*19.);float d=r/R;if(d>1.)discard;
+`in vec2 v;out vec4 o;uniform vec3 c,c2;uniform float t,k,roz;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+void main(){float r=length(v),a=atan(v.y,v.x),R=.2+.78*exp(-pow(abs(a-.62)/.62,3.))+.52*exp(-pow(abs(a+.72)/.58,3.))+.022*sin(a*19.);float d=r/R;if(d>1.)discard;float zb=h(floor(v*34.)+7.)*.62+(1.-d)*.38-roz*1.04;if(roz>0.&&zb<0.)discard;float zh=roz>0.?smoothstep(.09,0.,zb):0.;
  float ed=smoothstep(.72,.95,d)*smoothstep(1.,.95,d),ve=pow(.5+.5*cos(a*19.+r*2.),14.)*smoothstep(.05,.3,r)*(1.-.4*d),oko=exp(-pow(length(v-vec2(.46,.44))/.085,2.))+.8*exp(-pow(length(v-vec2(.30,-.27))/.07,2.));
  vec2 g=v*24.,i=floor(g);float js=step(.86,h(i))*smoothstep(.45,.05,length(fract(g)-.5))*(.5+.5*sin(t*4.+h(i+3.)*40.));
- vec3 b=mix(c2,c,smoothstep(.1,.85,d));o=vec4((b*(.34+.3*d)*(1.-.55*ve)+mix(c,vec3(1.),.2)*ed*.75+vec3(1.,.9,1.)*(oko*.4+js*.55)+vec3(1.,.8,.95)*exp(-r*14.)*.6)*k,1.);}`);
+ vec3 b=mix(c2,c,smoothstep(.1,.85,d));o=vec4((b*(.34+.3*d)*(1.-.55*ve)+mix(c,vec3(1.),.2)*ed*.75+vec3(1.,.9,1.)*(oko*.4+js*.55)+vec3(1.,.8,.95)*exp(-r*14.)*.6+vec3(1.,.85,1.)*zh*.8)*k,.8*k);}`);
 /* záře */
 const GLO=prog(`layout(location=0)in vec2 p;uniform mat4 M;uniform vec3 O,X,Y;out vec2 v;void main(){v=p;gl_Position=M*vec4(O+X*p.x+Y*p.y,1.);}`,
 `in vec2 v;out vec4 o;uniform int mode;uniform float t,k,sk;uniform vec3 c;void main(){float r=length(v);if(r>1.)discard;float e=1.-r;if(mode==0){o=vec4(c*e*e*e*k,1.);}
@@ -230,6 +236,7 @@ const HRT=mesh(d,3,3,2);
 const MOTYLU=small?5:7;
 d=[];for(let i=0;i<MOTYLU*70;i++)d.push(R()*1.9,i%MOTYLU,0,...pick([PNK,.35],[LIL,.35],[WH,1]),.025+R()**3*.06,R());
 const PRA=mesh(d,3,3,2);
+const ROZP=[];for(let k=0;k<MOTYLU;k++){d=[];while(d.length<8*(small?260:420)){const x=R()*2-1,y=R()*2-1,a=Math.atan2(y,Math.abs(x)),q=.2+.78*exp(-((Math.abs(a-.62)/.62)**3))+.52*exp(-((Math.abs(a+.72)/.58)**3));if(Math.hypot(x,y)<q)d.push(x*.85,y,k,...pick([PNK,.35],[LIL,.35],[WH,1]),.03+R()**3*.07,R())}ROZP.push(mesh(d,3,3,2))}
 d=[];{const k=document.createElement('canvas'),w=k.width=900,h=k.height=260,x=k.getContext('2d',{willReadFrequently:true});x.font='italic 700 150px Georgia,"Times New Roman",serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(TAJNE,w/2,h/2,w-40);
  const o=x.getImageData(0,0,w,h).data,b=[];for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2)if(o[(j*w+i)*4+3]>128)b.push([i,j]);
  for(let i=0;b.length&&i<3200;i++){const q=b[R()*b.length|0];d.push((q[0]+R()*2)/w*2-1,(h/2-q[1]-R()*2)/w*2,R()*TAU,...dim(pick([PNK,.3],[LIL,.2],[WH,1]),.75),.028+R()**4*.06,R())}}
@@ -341,17 +348,23 @@ function frame(){
  motyli();bloom((1+kick*.35)*(calm||po<-.3||po>2.5?1:.45+.55*ss(.6,2.5,po)));
  return mf}
 /* dráha motýlů je stejná jako mp() ve výpočtu stopy */
-const mpos=(k,T,q,ro)=>{const ph=k*2.4+T*(.40+.05*k)*(k%2*2-1),R=(2.55+.75*sin(T*.31+k*2.1))*(1+ro)*q;return[cos(ph)*R,4.9+q*(.35+1.35*sin(T*.47+k*1.7)+.4*sin(T*1.3+k)),sin(ph)*R]};
+const mpos=(k,T,q,ro)=>{const ph=k*1.257+T*.24+.45*sin(T*.19+k*2.3),R=(3.45+.4*sin(T*.23+k*2.1))*(1+ro)*q;return[cos(ph)*R,4.9+q*(-.1+1.25*sin(T*.29+k*1.7)+.16*sin(T*2.1+k*3)),sin(ph)*R]};
 const MBAR=[['#ff8ae0','#7a2cff'],['#9fd0ff','#4a3cff'],['#d9a6ff','#ff5fc4'],['#ffc49a','#e0409a'],['#a8f0ff','#8a4bff']].map(a=>a.map(hx));
-function motyli(){if(motT<=0)return;const u=use(MOT);g.uniformMatrix4fv(u.M,false,M);g.uniform1f(u.t,clock);g.bindVertexArray(QUAD.a);
- for(let k=0;k<MOTYLU;k++){const a=motT-k*.8,q=ss(0,4,a);if(q<=.002)continue;const ro=burst*.7,p=mpos(k,clock,q,ro),f=nrm(add(mpos(k,clock+.05,ss(0,4,a+.05),ro),p,-1)),s0=nrm(crs([0,1,0],f)),sd=nrm(add(s0,rt,1.7*(s0[0]*rt[0]+s0[2]*rt[2]))),uu=[0,1,0],kl=.5+.5*sin(clock*.6+k*2.3),fi=.45+(.25+.65*kl)*sin(clock*(7+k*.6)+k*1.9),s=(.74+.12*(k%3))*ss(0,1.2,a),fw=nrm(add(add(f,[0,1,0],1.15),sd,-(f[0]*sd[0]+f[1]*sd[1]+f[2]*sd[2]))),B=MBAR[k%5];
-  g.uniform3fv(u.O,add(p,uu,-.12*sin(clock*(7+k*.6)+k*1.9)*s));g.uniform3fv(u.Y,fw.map(v=>v*s));g.uniform3fv(u.c,B[0]);g.uniform3fv(u.c2,B[1]);g.uniform1f(u.k,.95);
-  const un=nrm(crs(fw,sd));for(const m of[1,-1]){g.uniform3fv(u.X,add(sd.map(v=>v*m*cos(fi)*s),un,sin(fi)*s*-1));g.drawArrays(g.TRIANGLE_STRIP,0,4)}}}
+const MOTZIJI=8.5,MOTKONEC=MOTZIJI+(MOTYLU-1)*.9+11;  // po kolika vteřinách se začnou rozpadat na hvězdy
+function motyli(){if(motT<=0||motT>MOTKONEC)return;const ro=burst*.7,hv9=[];let u=use(MOT);g.uniformMatrix4fv(u.M,false,M);g.uniform1f(u.t,clock);g.bindVertexArray(QUAD.a);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
+ for(let k=0;k<MOTYLU;k++){const a=motT-k*.8,q=ss(0,4,a),td=motT-MOTZIJI-k*.9;if(q<=.002)continue;const p=mpos(k,clock,q,ro),f=nrm(add(mpos(k,clock+.3,ss(0,4,a+.3),ro),p,-1)),sd=nrm(crs([0,1,0],f)),
+   F1=clock*(11+k*.7)+k*1.9,klouz=max(ss(.55,.9,sin(clock*.55+k*2.3)),ss(-1,1.5,td)),mach=sin(F1+.35*sin(F1)),fi=lp(.5+.8*mach,.32+.05*sin(clock*2+k),klouz),s=(.66+.1*(k%3))*ss(0,1.2,a),fw=nrm(add(f,[0,1,0],.75)),un=nrm(crs(fw,sd)),nah=un[1]<0?-1:1,B=MBAR[k%5];
+  if(td>0)hv9.push([k,td,sd.map(v=>v*s),fw.map(v=>v*s)]);if(td>5.2)continue;
+  g.uniform3fv(u.O,add(p,[0,1,0],-.09*mach*(1-klouz)*s));g.uniform3fv(u.Y,fw.map(v=>v*s));g.uniform3fv(u.c,B[0]);g.uniform3fv(u.c2,B[1]);g.uniform1f(u.k,1);g.uniform1f(u.roz,cl(td/5.2));
+  for(const m of[1,-1]){g.uniform3fv(u.X,add(sd.map(v=>v*m*cos(fi)*s),un,sin(fi)*s*nah));g.drawArrays(g.TRIANGLE_STRIP,0,4)}}
+ g.blendFunc(g.ONE,g.ONE);if(!hv9.length)return;u=use(PT);g.uniform1i(u.mode,9);g.uniform1f(u.grow,ro);
+ for(const[k,td,x,y]of hv9){if(td>10)continue;g.uniform1f(u.show,td);g.uniform3fv(u.rt,x);g.uniform3fv(u.up,y);g.bindVertexArray(ROZP[k].a);g.drawArrays(g.POINTS,0,ROZP[k].n)}}
 let head=[0,4.7,0];
-function finish(){st='done';if(calm)motT=30;T=END;B.className='done';if(calm)while(auto<AUTO)sprout()}
-function start(){st='fly';$('note').textContent='';if(now()==null)play();else if(has)wire();plants.length=0;auto=0;gapT=.4;zoom=1;pit=.2;vy=0;reb=9;yaw=0;if(calm){finish();frame();return}T=0;st='fly';B.className='fly'}
-$('start').onclick=()=>{if(st=='idle')start()};
-addEventListener('keydown',e=>{if(st=='idle'&&(e.key=='Enter'||e.key==' ')&&e.target==B)start()});
+function finish(){st='done';T=END;B.className='done';if(calm)while(auto<AUTO)sprout()}
+function start(){st='fly';$('note').textContent='';if(now()==null)play();else if(has)wire();plants.length=0;auto=0;motT=0;gapT=.4;zoom=1;pit=.2;vy=0;reb=9;yaw=0;if(calm){finish();frame();return}T=0;st='fly';B.className='fly'}
+$('start').onclick=$('bez').onclick=()=>{if(st=='idle')start()};
+const cekam=()=>B.classList.contains('cekam');  // čeká se na play v přehrávači Spotify
+addEventListener('keydown',e=>{if(st=='idle'&&!cekam()&&(e.key=='Enter'||e.key==' ')&&e.target==B)start()});
 /* hudba: basy udávají rytmus, zpěv rozzáří a otevírá květ */
 const au=new Audio;let ac,an,buf,from=ZACATEK,end=KONEC,has=false,playing=false,avg=0,top1=.1,vt=.1,since=9,blob=null,name='';au.preload='auto';
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
@@ -388,12 +401,13 @@ function jump(){if(has)au.currentTime=from;else{jumped=posAt=performance.now();p
 function spotOff(){if(spot)spot.pause();paused=true;spotDead=true;$('spot').hidden=true}
 function spotPlay(){if(spotDead){if(SPOTIFY)$('note').textContent=NEJDE;return}if(!spot)return;aim=true;if(dur){spot.seek(from);spot.resume()}else spot.play();
  if(st!='idle')setTimeout(()=>{if(paused&&!has&&!spotDead)$('note').textContent='Hudbu pustíš tlačítkem ▶ tady dole'},3000)}
-if(SPOTIFY&&!HUDBA){$('spot').hidden=false;const fail=()=>{spotDead=true;$('spot').hidden=true;if(st!='idle')$('note').textContent=NEJDE};
+if(SPOTIFY&&!HUDBA){$('spot').hidden=false;if(!B.classList.contains('priprava'))B.classList.add('cekam');const fail=()=>{spotDead=true;$('spot').hidden=true;B.classList.remove('cekam','dlouho');if(st!='idle')$('note').textContent=NEJDE};
  window.onSpotifyIframeApiReady=api=>{if(spotDead)return;api.createController($('spotin'),{uri:'spotify:track:'+SPOTIFY.match(/track[/:](\w+)/)[1],width:'100%',height:80},c=>{
-  c.addListener('ready',()=>{if(spot)return;spot=c;if(spotDead)c.pause();else if(st!='idle')spotPlay()});
+  c.addListener('ready',()=>{if(spot)return;spot=c;$('vyzva').textContent='Zapni si zvuk a dej play ▶';setTimeout(()=>{if(cekam())B.classList.add('dlouho')},15000);if(spotDead)c.pause();else if(st!='idle')spotPlay()});
   c.addListener('playback_update',e=>{const d=e.data,konec=d.duration>0&&d.position>=d.duration-60;dur=d.duration;paused=d.isPaused||d.isBuffering||!dur;  // bez délky ještě nehraje, i když tvrdí opak
    if(konec&&!spotDead&&st!='idle'){if(!konecHry)dohrano();paused=true;return}
    if(performance.now()-jumped>1200||Math.abs(d.position-pos)<2000){pos=d.position;posAt=performance.now()}
+   if(!paused&&st=='idle'&&cekam()&&!spotDead)start();
    if(aim&&!paused){aim=false;if(dur>=PREVIEW&&pos/1000<from-1)jump()}
    if(!paused&&st!='idle')$('note').textContent='';
    if(!paused)$('tip').textContent='Dotkni se lilie nebo klepni vedle ní'})})};
@@ -464,7 +478,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=ptr.size==1?0:99;gap=0;vy=0};
 cv.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);if(st!='done')return;
  if(ptr.size==2){const[a,b]=[...ptr.values()],q=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)zoomBy(gap/q);gap=q}else{yaw-=dx*.006;vy=cl(-dx*.25,-2,2);pit=cl(pit+dy*.004,-.02,1.25);if(calm)frame()}};
-cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);gap=0;if(e.type=='pointerup'){if(st=='idle')start();else if(st=='done'&&moved<8)tap(e.clientX,e.clientY)}};
+cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);gap=0;if(e.type=='pointerup'){if(st=='idle'){if(!cekam())start()}else if(st=='done'&&moved<8)tap(e.clientX,e.clientY)}};
 cv.addEventListener('wheel',e=>{e.preventDefault();if(st=='done')zoomBy(exp(e.deltaY*.001))},{passive:false});
 if(calm)frame();else requestAnimationFrame(n=>{last=n;tick(n)});
 }}
