@@ -308,7 +308,7 @@ function verse(){let s=now();const c=!has&&dur&&dur<PREVIEW?dur:0;if(s!=null&&c!
  if(i<0||!song[i][1])return;const d=document.createElement('div'),ws=song[i][1].split(/\s+/),room=(song[i+1]?.[0]??s+5)-s,step=min(130,room*450/ws.length);
  for(const w of ws){const e=document.createElement('span');e.textContent=w;d.append(e,' ')}box.append(d);if(calm)return;
  const h=proj(head),hx=(h[0]+1)/2*W,hy=(1-h[1])/2*H;burst=max(burst,.3);
- const oz=ws.findIndex(w=>w[0]=='('),pauza=song[i][2]&&oz>0?(song[i][2]-song[i][0])*1000-oz*step:0,vic=pauza&&ws.length-oz>3?110:0;  // dlouhá ozvěna se rozloží po zpěvu
+ const oz=ws.findIndex(w=>w[0]=='('),pauza=song[i][2]&&oz>0?max(0,(song[i][2]-PREDSTIH-s)*1000-oz*step):0,vic=pauza&&ws.length-oz>3?110:0;  // dlouhá ozvěna se rozloží po zpěvu
  [...d.children].map(e=>[e,e.getBoundingClientRect()]).forEach(([e,b],n)=>{const x=hx-b.x-b.width/2,y=hy-b.y-b.height/2,c=(n%2?1:-1)*(50+R()*70);
   e.animate([{transform:`translate(${x}px,${y}px) scale(.05)`,opacity:0},{transform:`translate(${x*.55+c}px,${y*.6-30}px) scale(1.45) rotate(${c*.12}deg)`,opacity:1,offset:.5},{transform:'none',opacity:1}],{duration:850,delay:n*step+(oz>0&&n>=oz?pauza+(n-oz)*vic:0),easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'})})}
 /* výběr úseku: klepneš, když začne, a znovu, když skončí */
