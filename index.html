@@ -222,7 +222,7 @@ const size=()=>{D=min(devicePixelRatio||1,small?2:1.75)*kv;W=innerWidth;H=innerH
 const proj=w=>{const c=[0,1,2,3].map(r=>w[0]*M[r]+w[1]*M[4+r]+w[2]*M[8+r]+M[12+r]);return[c[0]/c[3],c[1]/c[3],c[3]]};
 const bz=(p,t)=>{const u=1-t;return[0,1,2].map(i=>u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i])};
 let warp=0,warpV=0,srdce=0,finT=99,met=null,dalsi=4;
-let kick=0,dance=0,danceV=0,side=1,voice=0,beats=0;
+let kick=0,faze=0,tanec=0,voice=0,beats=0;
 let cur;const use=p=>{if(cur!==p){g.useProgram(p.p);cur=p}return p.u};
 let hv=0,mnoz=1;  // hv: 1 = kreslí se hvězdičky
 const tube=(P,gr,r0,r1,bulge,c0,c1)=>{const u=use(hv?STU:TUB);['A','Bb','C','D'].forEach((k,i)=>g.uniform3fv(u[k],P[i]));g.uniform1f(u.g,gr);g.uniform1f(u.r0,r0);g.uniform1f(u.r1,r1);g.uniform1f(u.bulge,bulge);g.uniform3fv(u.c0,c0);g.uniform3fv(u.c1,c1);if(hv){g.uniform1f(u.sz,mnoz*(P.stem?1.25:1));g.bindVertexArray(STT.a);g.drawArrays(g.POINTS,0,Math.round((bulge?110:P.stem?1100*gr:150)*(mnoz<1?.45:1)));return}g.bindVertexArray(PIPE.a);g.drawArrays(g.TRIANGLES,0,PIPE.n)};
@@ -231,14 +231,15 @@ const frameOf=(Y,fw)=>{const X=nrm(crs(Y,fw));return[X,crs(X,Y)]};
 
 /* celá lilie: f = {x,z,s velikost,gr růst,op otevření,face natočení,k druh,main} */
 function lily(f,glit){
- const s=f.s,fw=[sin(f.face),0,cos(f.face)],sd=[cos(f.face),0,-sin(f.face)],til=lp(.12,.86,ss(.1,.9,f.op))-kick*.1*f.op,wob=sin(clock*.8+f.x*3)*.05+dance*(f.main?.2:.3*(f.k%2?1:-1));
+ const s=f.s,fw=[sin(f.face),0,cos(f.face)],sd=[cos(f.face),0,-sin(f.face)],q9=faze-Math.hypot(f.x,f.z)*.09,sw=sin(PI*q9)*tanec,nod=sin(TAU*q9-.5)*tanec,tep=(.5+.5*cos(TAU*q9))**3*tanec,am=(f.main?.17:.27)*(1-.12*(f.k%3)),
+  til=lp(.12,.86,ss(.1,.9,f.op))+nod*.075*f.op,wob=sin(clock*.8+f.x*3)*.05+sw*am;
  let Y=add(add([0,cos(til),0],fw,sin(til)),sd,wob);Y=nrm(Y);
- const o=[f.x,0,f.z],top=add(add([f.x,(4.7-kick*.16)*s,f.z],sd,wob*2*s),fw,.1*s),P=[o,add(add(o,[0,1.7*s,0]),sd,-.45*s),add(top,Y,-1.25*s),top];
+ const o=[f.x,0,f.z],top=add(add([f.x,(4.7-.13*sw*sw*tanec+.05*nod)*s,f.z],sd,wob*2.1*s),fw,.1*s),P=[o,add(add(o,[0,1.7*s,0]),sd,(-.45-wob*1.5)*s),add(add(top,Y,-1.25*s),sd,-wob*.5*s),top];
  const q=bz(P,f.gr),q0=bz(P,max(0,f.gr-.02)),ax2=f.gr>.99?Y:nrm(add(q,q0,-1)),[X,Z]=frameOf(ax2,sd.map(v=>-v));
  const bl=[],L=f.main?[[.13,1.9],[.18,2.0],[.24,1.9],[.3,1.75],[.37,1.6],[.44,1.4],[.52,1.2],[.6,1],[.68,.8]]:[[.2,1.7],[.34,1.5],[.5,1.1]];
- L.forEach(([a,l],i)=>{const k=ss(a,min(1,a+.4),f.gr);if(k<=.01)return;const b=bz(P,a),tn=nrm(add(bz(P,a+.02),b,-1)),[lx,lz]=frameOf(tn,fw);bl.push({O:b,X:lx,Y:tn,Z:lz,az:i*2.4+.4,ca:lp(.1,.62,k),cb:lp(.1,.95,k)+sin(clock*.9+i)*.05,len:l*s*k,wid:.085,cup:.45,wrap:0,kind:1})});
+ L.forEach(([a,l],i)=>{const k=ss(a,min(1,a+.4),f.gr);if(k<=.01)return;const b=bz(P,a),tn=nrm(add(bz(P,a+.02),b,-1)),[lx,lz]=frameOf(tn,fw);bl.push({O:b,X:lx,Y:tn,Z:lz,az:i*2.4+.4,ca:lp(.1,.62,k),cb:lp(.1,.95,k)+sin(clock*.9+i)*.05-sin(PI*q9-.5-i*.25)*.14*tanec,len:l*s*k,wid:.085,cup:.45,wrap:0,kind:1})});
  const bs=ss(.45,1,f.gr);if(bs>.01)for(let i=0;i<6;i++){const inn=i%2,op=ss(inn*.12,.86+inn*.14,f.op);
-  bl.push({O:q,X,Y:ax2,Z,az:i*TAU/6+PI/6,ca:lp(.42,.36,op),cb:lp(-.86,1.62+(inn?0:.18),op)+sin(clock*1.1+i*1.7)*.035*op-(kick*.3-voice*.1)*op,len:lp(.62,1,op)*3.05*s*bs*(inn?1:.97),wid:inn?.235:.17,cup:lp(.5,.3,op),wrap:1-ss(0,.35,op),kind:0,op,i})}
+  bl.push({O:q,X,Y:ax2,Z,az:i*TAU/6+PI/6+sin(PI*q9-.9)*.13*tanec*op,ca:lp(.42,.36,op),cb:lp(-.86,1.62+(inn?0:.18),op)+sin(clock*1.1+i*1.7)*.035*op-(tep*(inn?.2:.27)-voice*.1)*op,len:lp(.62,1,op)*3.05*s*bs*(inn?1:.97),wid:inn?.235:.17,cup:lp(.5,.3,op),wrap:1-ss(0,.35,op),kind:0,op,i})}
  if(glit){const u=use(GLI);g.uniform3fv(u.tint,f.k==2?LIL:PNK);g.bindVertexArray(GLT.a);for(const b of bl){if(b.kind&&!f.main)continue;blade(u,b);g.uniform1f(u.k,b.kind?.35:.25+.6*f.op);g.uniform1f(u.burst,f.main&&!b.kind?burst:0);g.drawArrays(g.POINTS,0,b.kind?200:f.main?900:140)}return}
  mnoz=f.main?1:.72;P.stem=1;tube(P,f.gr,.075*s,.05*s,0,[.10,.30,.17],[.30,.55,.28]);
  const u=use(hv?SPE:PET);g.bindVertexArray(hv?STP.a:LEAF.a);if(hv){g.uniform1f(u.sz,mnoz);g.uniform1f(u.beat,min(since,2))}g.uniform3fv(u.edge,KINDS[f.k][0]);g.uniform3fv(u.band,KINDS[f.k][1]);
@@ -294,9 +295,11 @@ au.onended=()=>dohrano();
 function load(b,f,n){blob=b;name=n;au.src=URL.createObjectURL(b);from=f;$('err').textContent='';au.onloadedmetadata=()=>{has=true;$('from').max=max(1,Math.floor(au.duration)-5);$('from').value=from;$('at').textContent=mmss(from);$('add').textContent='Vybrat jinou písničku';$('cut').hidden=false;$('save').hidden=false;spotOff();};au.onerror=()=>{has=false;$('cut').hidden=true;$('err').textContent='Tenhle soubor nejde přehrát. Zkus MP3.'}}
 const band=(a,b)=>{const k=ac.sampleRate/2048,i=max(1,Math.floor(a/k)),j=max(i+1,Math.ceil(b/k));let s=0;for(let q=i;q<j;q++)s+=buf[q];return s/(j-i)/255};
 function listen(dt){let hit=false;since+=dt;if(playing&&!au.paused){an.getByteFrequencyData(buf);const lo=band(35,130),mi=band(350,2800);top1=max(lo,top1*(1-dt*.08),.08);vt=max(mi,vt*(1-dt*.08),.08);
-  if(lo>avg*1.12+.015&&lo>top1*.6&&since>.27){hit=true;since=0;kick=1;side=-side;cv.dataset.beats=++beats;if(beats%8==0&&!wave){wc=[0,0,0];wave=.001}}
-  avg+=(lo-avg)*(1-exp(-dt*5));voice+=(cl(mi/vt)**2-voice)*(1-exp(-dt*7))}else{voice*=exp(-dt*3);const s=spotOn()?now():null;if(s!=null){const b=Math.floor(s*TEMPO/60);if(b!==beat){beat=b;hit=true;since=0;kick=.75;side=-side}voice+=(.45-voice)*(1-exp(-dt*4))}}
- kick*=exp(-dt*5.2);const goal=(playing||spotOn())&&since<1.4?side:0;danceV+=((goal-dance)*42-danceV*8.5)*dt;dance+=danceV*dt;return hit}
+  if(lo>avg*1.12+.015&&lo>top1*.6&&since>.27){hit=true;since=0;kick=1;cv.dataset.beats=++beats;if(beats%8==0&&!wave){wc=[0,0,0];wave=.001}}
+  avg+=(lo-avg)*(1-exp(-dt*5));voice+=(cl(mi/vt)**2-voice)*(1-exp(-dt*7))}else{voice*=exp(-dt*3);const s=spotOn()?now():null;if(s!=null){const b=Math.floor(s*TEMPO/60);if(b!==beat){beat=b;hit=true;since=0;kick=.75}voice+=(.45-voice)*(1-exp(-dt*4))}}
+ kick*=exp(-dt*5.2);const hraje=playing||spotOn(),cas=hraje?now():null;  // fáze tance drží rytmus, ale nikdy neskočí
+ tanec+=((hraje?1:0)-tanec)*(1-exp(-dt*(hraje?1.6:.9)));faze+=dt*TEMPO/60;if(cas!=null){const c=cas*TEMPO/60;if(Math.abs(c-faze)>2)faze=c;else faze+=(c-faze)*(1-exp(-dt*3))}
+ return hit}
 /* poslední písnička zůstane uložená v tomhle prohlížeči */
 const store=(m,f)=>{try{const q=indexedDB.open('lilie',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{try{f(q.result.transaction('s',m).objectStore('s'))}catch{}}}catch{}};
 const keep=()=>blob&&store('readwrite',o=>o.put({blob,from,name},'x'));
