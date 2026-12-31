@@ -36,7 +36,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #lyr{width:min(560px,92vw);max-height:88vh;overflow:auto;border:0;border-radius:20px;padding:20px;background:#22094f;color:#fff}
 #lyr::backdrop{background:#0b0220b0}
 #lyr label{display:block;margin-bottom:8px}#lyr textarea{width:100%;height:32vh;font:500 16px/1.5 Quicksand,sans-serif;background:#160638;color:#fff;border:1px solid #7c3cff;border-radius:12px;padding:12px;user-select:text;-webkit-user-select:text}
-#next{min-height:3em;margin:10px 0;text-align:center;font-weight:700}#lb{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#lyr.jede #tap{width:100%;min-height:96px;font-size:26px;background:#e3ccff;color:#2a0a5c}#lyr.jede textarea{height:14vh}
+#next{white-space:pre-line;font-size:20px;min-height:3em;margin:10px 0;text-align:center;font-weight:700}#lb{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 </style></head><body>
 <canvas id="c" role="img" aria-label="Fialový vesmír, ve kterém roste a rozkvétá zářící lilie"></canvas>
 <p id="msg"></p>
@@ -46,7 +47,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <p id="note" role="status">Klepni kamkoli</p><div id="spot" hidden><div id="spotin"></div></div>
 </footer>
 <dialog id="lyr"><label for="txt">Text písničky, každý verš na nový řádek</label><textarea id="txt" spellcheck="false"></textarea>
-<p id="next" role="status"></p><div id="lb"><button id="tap" type="button">Načasovat podle hudby</button><button id="ok" type="button">Hotovo</button></div></dialog>
+<p id="next" role="status"></p><div id="lb"><button id="tap" type="button">Načasovat podle hudby</button><button id="undo" type="button" hidden>O verš zpět</button><button id="ok" type="button">Hotovo</button></div></dialog>
 <script>
 {
 /* ===== TOHLE SI UPRAV ===== */
@@ -64,6 +65,7 @@ Oh baby (love me), oh love me (love me)
 love me (love me)
 Yeah yeah yeah yeah yeah yeah
 Oh baby (love me), ohh love me`;  // bez časů se verše rozloží po úseku; přesný čas: [00:12.50] Verš
+const UPRAVA = false; // true = ukáže tlačítka pro přípravu
 const DAREK = false; // tlačítka pro přípravu ukáže adresa stránky s #uprava na konci
 /* ========================== */
 
@@ -276,7 +278,7 @@ if(SPOTIFY&&!HUDBA){$('spot').hidden=false;const fail=()=>{spotDead=true;$('spot
   c.addListener('ready',()=>{if(spot)return;spot=c;if(spotDead)c.pause();else if(st!='idle')spotPlay()});
   c.addListener('playback_update',e=>{const d=e.data,konec=d.duration>0&&d.position>=d.duration-60;dur=d.duration;paused=d.isPaused||d.isBuffering||!dur;  // bez délky ještě nehraje, i když tvrdí opak
    if(konec&&!spotDead&&st!='idle'){if(performance.now()-jumped>1500){jumped=posAt=performance.now();pos=dur<PREVIEW?0:from*1000;line=-1;spot.seek(pos/1000);spot.resume()}return}
-   if(performance.now()-jumped>1200||Math.abs(d.position/1000-from)<2){pos=d.position;posAt=performance.now()}
+   if(performance.now()-jumped>1200||Math.abs(d.position-pos)<2000){pos=d.position;posAt=performance.now()}
    if(aim&&!paused){aim=false;if(dur>=PREVIEW&&pos/1000<from-1)jump()}
    if(!paused&&st!='idle')$('note').textContent='';
    if(!paused)$('tip').textContent=dur&&dur<PREVIEW?'Hraje jen ukázka. Celou písničku pustí přihlášení na Spotify.':'Dotkni se lilie nebo klepni vedle ní'})})};
@@ -303,15 +305,20 @@ $('part').onclick=()=>{const s=now(),say=t=>$('err').textContent=t,lab=t=>$('par
  if(ps==1){from=max(0,+(s-.3).toFixed(1));ps=2;lab('Konec je teď');say('Začátek '+mmss(from)+'. Klepni, až úsek skončí.');return}
  if(s<from+2){say('Konec musí být až po začátku '+mmss(from)+'.');return}
  end=+s.toFixed(1);ps=0;lab('Vybrat úsek znovu');say('Hraje dokola '+mmss(from)+' až '+mmss(end)+'.');$('from').value=from;$('at').textContent=mmss(from);setWords(words);keepPart();keep();jump()};
-let rows=null,ri=0;const nextRow=()=>{$('next').textContent=ri<rows.length?'Až začne, klepni: '+rows[ri]:'Hotovo, všechny verše mají čas.';if(ri>=rows.length)endTap()};
-function endTap(){rows=null;$('tap').textContent='Načasovat znovu'}
-function saveWords(){setWords($('txt').value);try{localStorage.lilieText=words}catch{}}
+/* vyhodí nadpisy typu [Chorus] a vložené reklamy ze stránek s texty */
+const uklid=t=>{let skip=false;return t.split('\n').map(l=>l.trim()).filter(l=>{if(/^\[(?!\d)[^\]]*\]?$/.test(l)){skip=false;return false}if(/^You might also like$/i.test(l))skip=true;return l&&!skip}).join('\n')};
+let rows=null,ri=0,casy=[];const nextRow=()=>{$('next').textContent=ri<rows.length?'Klepni, až začne:\n'+rows[ri]+(rows[ri+1]?'\n(pak: '+rows[ri+1]+')':''):'Hotovo, všechny verše mají čas.';if(ri>=rows.length)endTap()};
+function endTap(){rows=null;$('lyr').classList.remove('jede');$('undo').hidden=true;$('tap').textContent='Načasovat znovu'}
+function saveWords(){setWords(uklid($('txt').value));try{localStorage.lilieText=words}catch{}}
 $('words').onclick=()=>{$('txt').value=words;$('next').textContent='';$('lyr').showModal()};
-$('tap').onclick=()=>{if(!rows){rows=$('txt').value.replace(ZN,'').split('\n').map(l=>l.trim()).filter(Boolean);ri=0;if(!rows.length){rows=null;$('next').textContent='Nejdřív sem vlož text.';return}$('txt').value='';$('tap').textContent='Teď!';play();nextRow();return}
- const s=now();if(s==null){$('next').textContent='Hudba ještě nehraje. Pak klepni: '+rows[ri];return}
- $('txt').value+='['+String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(2).padStart(5,'0')+'] '+rows[ri++]+'\n';$('txt').scrollTop=1e6;nextRow()};
+$('tap').onclick=()=>{if(!rows){rows=uklid($('txt').value.replace(ZN,'')).split('\n').map(l=>l.trim()).filter(Boolean);ri=0;if(!rows.length){rows=null;$('next').textContent='Nejdřív sem vlož text.';return}casy=[];from=end=0;keepPart();$('part').textContent='Vybrat úsek';$('lyr').classList.add('jede');$('undo').hidden=false;$('txt').value='';$('tap').textContent='Teď!';play();nextRow();return}
+ const s=now();if(s==null){$('next').textContent='Hudba ještě nehraje, zkus to za chvilku.\n'+rows[ri];return}
+ if(!has&&dur<PREVIEW){$('next').textContent='Hraje jen ukázka. Přihlas se v tomhle prohlížeči na Spotify, nebo zavři okno a přidej MP3.';return}
+ casy.push(max(0,s-.2));zapis();ri++;nextRow()};
+const zapis=()=>{$('txt').value=casy.map((s,i)=>'['+String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(2).padStart(5,'0')+'] '+rows[i]+'\n').join('');$('txt').scrollTop=1e6};
+$('undo').onclick=()=>{if(!ri)return;const s=max(0,casy.pop()-3);ri--;zapis();if(has)au.currentTime=s;else if(spot){jumped=posAt=performance.now();pos=s*1000;spot.seek(s)}nextRow()};
 $('lyr').onclose=()=>{if(rows){$('txt').value+=rows.slice(ri).join('\n');endTap()}saveWords();stop();if(spot&&!paused)spot.pause()};$('ok').onclick=()=>$('lyr').close();
-let old='';if(!DAREK)try{old=localStorage.lilieText||'';const u=JSON.parse(localStorage.lilieUsek||'null');if(u&&!HUDBA)[from,end]=u}catch{}setWords(old||TEXT);if(end)$('part').textContent='Vybrat úsek znovu';if(DAREK||location.hash!='#uprava')B.classList.add('gift');
+let old='';if(!DAREK)try{old=localStorage.lilieText||'';const u=JSON.parse(localStorage.lilieUsek||'null');if(u&&!HUDBA)[from,end]=u}catch{}setWords(old||TEXT);if(end)$('part').textContent='Vybrat úsek znovu';if(DAREK||!(UPRAVA||location.hash=='#uprava'))B.classList.add('gift');
 if(calm)setInterval(verse,200);
 if(HUDBA){B.classList.add('gift');const[h,b]=HUDBA.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<a.length;i++)a[i]=bin.charCodeAt(i);load(new Blob([a],{type:h.slice(5).split(';')[0]}),ZACATEK,'')}
 else store('readonly',o=>{const q=o.get('x');q.onsuccess=()=>q.result&&!has&&load(q.result.blob,q.result.from,q.result.name)});
