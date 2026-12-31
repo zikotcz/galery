@@ -57,14 +57,21 @@ const ZACATEK = 0;  // od které vteřiny má písnička hrát
 const KONEC = 41;   // do které vteřiny; pak se zastaví (0 = hraje celá)
 const SPOTIFY = 'https://open.spotify.com/track/3dkWBNGauRAVVgc5Ignoud';  // prázdné = bez Spotify
 const TEMPO = 90;   // údery za minutu: podle nich květy tančí, když hraje Spotify
-const TEXT = `Love me, love me, love me, love me
-Oh baby
-Love me (love me), love me (love me)
-love me (yeah yeah yeah (love me) yeah yeah)
-Oh baby (love me), oh love me (love me)
-love me (love me)
-Yeah yeah yeah yeah yeah yeah
-Oh baby (love me), ohh love me`;  // bez časů se verše rozloží po úseku; přesný čas: [00:12.50] Verš
+const TEXT = `Love me
+Love me
+Love me
+Love me (Oh baby)
+Love me (Love me)
+Love me (Love me)
+Love me (Yeah, yeah, yeah, yeah, yeah, yeah)
+Love me (Oh baby)
+Love me (Oh, love me)
+Love me (Love me)
+Love me (Yeah, yeah, yeah, yeah, yeah, yeah)
+Love me (No-no-no-no-no, yeah-yeah, oh baby)
+Love me (Oh, love me)
+Love me (Love me, love me)
+Love me, oh baby (Love me)`;  // bez časů se verše rozloží po úseku; přesný čas: [00:12.50] Verš
 const UPRAVA = false; // true = ukáže tlačítka pro přípravu
 const DAREK = false; // tlačítka pro přípravu ukáže adresa stránky s #uprava na konci
 /* ========================== */
@@ -287,7 +294,7 @@ if(SPOTIFY&&!HUDBA){$('spot').hidden=false;const fail=()=>{spotDead=true;$('spot
  const q=document.createElement('script');q.src='https://open.spotify.com/embed/iframe-api/v1';q.async=true;q.onerror=fail;document.head.append(q);setTimeout(()=>{if(!spot&&!spotDead)fail()},12000)}
 /* text: slova vyletují z květu přesně podle času písničky */
 let words=TEXT,song=[],line=-1,free=false,clip=0;const ZN=/\[(\d+):(\d+(?:\.\d+)?)\]/g;
-const setWords=t=>{words=t;song=[];for(const l of t.split('\n')){const v=l.replace(ZN,'').trim();for(const m of l.matchAll(ZN))song.push([m[1]*60+ +m[2],v])}free=!song.length;if(free&&t.trim()){const v=t.split('\n').map(l=>l.trim()).filter(Boolean),n=v.map(l=>l.split(/\s+/).length+1.5),all=n.reduce((a,b)=>a+b),len=clip?clip/1000:end?end-from:v.length*4,o0=clip?0:from;
+const setWords=t=>{words=t;song=[];for(const l of t.split('\n')){const v=l.replace(ZN,'').trim();for(const m of l.matchAll(ZN))song.push([m[1]*60+ +m[2],v])}free=!song.length;if(free&&t.trim()){const v=t.split('\n').map(l=>l.trim()).filter(Boolean),n=v.map(()=>1),all=n.reduce((a,b)=>a+b),len=clip?clip/1000:end?end-from:v.length*4,o0=clip?0:from;
   for(let o=o0;o<(clip?1:end||from+900);o+=len){let q=o;v.forEach((l,i)=>{song.push([q,l]);q+=n[i]/all*len});if(end||clip)break}}
  song.sort((a,b)=>a[0]-b[0]);line=-1;$('words').textContent=t.trim()?'Upravit text':'Přidat text';$('save').hidden=!(t.trim()||has)};
 function verse(){let s=now();const c=!has&&dur&&dur<PREVIEW?dur:0;if(s!=null&&c!==clip){clip=c;setWords(words)}if(end&&s!=null&&s>=end&&!(!has&&dur<PREVIEW)&&performance.now()-jumped>1200){if(rows){$('next').textContent='Úsek skončil. Verše, které v něm zazněly, mají čas. Dej Hotovo.';zapis();endTap();stop();if(!has&&spot)spot.pause();return}if(st=='idle'){jump();s=from}else{dohrano();s=null}}let i=-1;const u=/^#ukazka$/m.test(words);if(s!=null&&u&&!clip&&s>=30&&st!='idle'){dohrano();s=null}if(s!=null)konecHry=false;if(s!=null&&(!clip||free||u))while(i+1<song.length&&song[i+1][0]<=s)i++;else if(!konecHry&&s==null&&line>=0&&(has?!au.ended:true)&&st!='idle')return;
@@ -299,7 +306,7 @@ function verse(){let s=now();const c=!has&&dur&&dur<PREVIEW?dur:0;if(s!=null&&c!
  [...d.children].map(e=>[e,e.getBoundingClientRect()]).forEach(([e,b],n)=>{const x=hx-b.x-b.width/2,y=hy-b.y-b.height/2,c=(n%2?1:-1)*(50+R()*70);
   e.animate([{transform:`translate(${x}px,${y}px) scale(.05)`,opacity:0},{transform:`translate(${x*.55+c}px,${y*.6-30}px) scale(1.45) rotate(${c*.12}deg)`,opacity:1,offset:.5},{transform:'none',opacity:1}],{duration:850,delay:n*step,easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'})})}
 /* výběr úseku: klepneš, když začne, a znovu, když skončí */
-let ps=0;const keepPart=()=>{try{localStorage.lilieUsek=JSON.stringify([from,end])}catch{}};
+let ps=0;const keepPart=()=>{try{localStorage.lilieUsek2=JSON.stringify([from,end])}catch{}};
 $('part').onclick=()=>{const s=now(),say=t=>$('err').textContent=t,lab=t=>$('part').textContent=t;
  if(!ps){from=end=0;ps=1;if(s==null)play();lab('Začátek je teď');say('Najdi to místo v přehrávači a klepni, jakmile úsek začne.');return}
  if(s==null){say('Hudba nehraje. Pusť ji v přehrávači.');return}
@@ -311,7 +318,7 @@ $('part').onclick=()=>{const s=now(),say=t=>$('err').textContent=t,lab=t=>$('par
 const uklid=t=>{let skip=false;return t.split('\n').map(l=>l.trim()).filter(l=>{if(/^\[(?!\d)[^\]]*\]?$/.test(l)){skip=false;return false}if(/^You might also like$/i.test(l))skip=true;return l&&!skip}).join('\n')};
 let rows=null,ri=0,casy=[],ukaz=false;const nextRow=()=>{$('next').textContent=ri<rows.length?'Klepni, až začne:\n'+rows[ri]+(rows[ri+1]?'\n(pak: '+rows[ri+1]+')':''):'Hotovo, všechny verše mají čas.';if(ri>=rows.length)endTap()};
 function endTap(){rows=null;$('lyr').classList.remove('jede');$('undo').hidden=true;$('tap').textContent='Načasovat znovu'}
-function saveWords(){setWords(uklid($('txt').value));try{localStorage.lilieText=words}catch{}}
+function saveWords(){setWords(uklid($('txt').value));try{localStorage.lilieText2=words}catch{}}
 $('words').onclick=()=>{$('txt').value=words;$('next').textContent='';$('lyr').showModal()};
 $('tap').onclick=()=>{if(!rows){rows=uklid($('txt').value.replace(ZN,'').replace(/^#ukazka$/m,'')).split('\n').map(l=>l.trim()).filter(Boolean);ri=0;if(!rows.length){rows=null;$('next').textContent='Nejdřív sem vlož text.';return}casy=[];$('lyr').classList.add('jede');$('undo').hidden=false;$('txt').value='';$('tap').textContent='Teď!';play();nextRow();return}
  const s=now();if(s==null){$('next').textContent='Hudba ještě nehraje, zkus to za chvilku.\n'+rows[ri];return}
@@ -320,7 +327,7 @@ $('tap').onclick=()=>{if(!rows){rows=uklid($('txt').value.replace(ZN,'').replace
 const zapis=()=>{$('txt').value=(ukaz?'#ukazka\n':'')+casy.map((s,i)=>'['+String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(2).padStart(5,'0')+'] '+rows[i]+'\n').join('');$('txt').scrollTop=1e6};
 $('undo').onclick=()=>{if(!ri)return;const s=max(0,casy.pop()-3);ri--;zapis();if(has)au.currentTime=s;else if(spot){jumped=posAt=performance.now();pos=s*1000;spot.seek(s)}nextRow()};
 $('lyr').onclose=()=>{if(rows&&(ukaz||end)){zapis();endTap()}else if(rows){$('txt').value+=rows.slice(ri).join('\n');endTap()}saveWords();stop();if(spot&&!paused)spot.pause()};$('ok').onclick=()=>$('lyr').close();
-let old='';if(!DAREK)try{old=localStorage.lilieText||'';const u=JSON.parse(localStorage.lilieUsek||'null');if(u&&u[1]&&!HUDBA)[from,end]=u}catch{}setWords(old||TEXT);if(end)$('part').textContent='Vybrat úsek znovu';if(DAREK||!(UPRAVA||location.hash=='#uprava'))B.classList.add('gift');
+let old='';if(UPRAVA||location.hash=='#uprava')try{old=localStorage.lilieText2||'';const u=JSON.parse(localStorage.lilieUsek2||'null');if(u&&u[1]&&!HUDBA)[from,end]=u}catch{}setWords(old||TEXT);if(end)$('part').textContent='Vybrat úsek znovu';if(DAREK||!(UPRAVA||location.hash=='#uprava'))B.classList.add('gift');
 if(calm)setInterval(verse,200);
 if(HUDBA){B.classList.add('gift');const[h,b]=HUDBA.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<a.length;i++)a[i]=bin.charCodeAt(i);load(new Blob([a],{type:h.slice(5).split(';')[0]}),ZACATEK,'')}
 else store('readonly',o=>{const q=o.get('x');q.onsuccess=()=>q.result&&!has&&load(q.result.blob,q.result.from,q.result.name)});
