@@ -314,7 +314,7 @@ const NEJDE='Hudba ze Spotify se tady nenačetla. Otevři stránku v běžném p
 const PREVIEW=31000,spotOn=()=>!has&&!paused;
 const now=()=>has?(playing&&!au.paused?au.currentTime:null):paused?null:(pos+performance.now()-posAt)/1000;
 /* písnička zahraje jednou a skončí i s textem */
-let konecHry=false;function dohrano(){konecHry=true;if(!calm){finT=0;burst=1;wc=[0,0,0];wave=.001}else{srdce=1;frame()}if(has)stop();else{paused=true;if(spot)spot.pause()}}
+let konecHry=false;function dohrano(){konecHry=true;if(!calm){finT=0;burst=1;wc=[0,0,0];wave=.001}else{srdce=1;frame();setTimeout(()=>{srdce=0;frame()},6000)}if(has)stop();else{paused=true;if(spot)spot.pause()}}
 function jump(){if(has)au.currentTime=from;else{jumped=posAt=performance.now();pos=from*1000;spot.seek(from)}}
 function spotOff(){if(spot)spot.pause();paused=true;spotDead=true;$('spot').hidden=true}
 function spotPlay(){if(spotDead){if(SPOTIFY)$('note').textContent=NEJDE;return}if(!spot)return;aim=true;if(dur){spot.seek(from);spot.resume()}else spot.play();
@@ -383,7 +383,7 @@ function tap(x,y){const nx=x/W*2-1,ny=1-y/H*2,h=proj(head);B.classList.add('used
 function tick(n){if(n-last<250){tm+=(n-last-tm)*.05;if(tm>27&&kv>.55&&n-kl>1500&&n>3000){kv-=.15;kl=n;size()}}const dt=min(.05,(n-last)/1000);last=n;clock+=dt;const hit=listen(dt);verse();if(st=='fly'&&(T+=dt)>=END)finish();
  yaw+=vy*dt;vy*=exp(-dt*2.5);if(ptr.size)vy*=exp(-dt*12);sway+=((st=='done'?sin(clock*.22)*.4:0)-sway)*(1-exp(-dt*.5));
  for(const p of plants)p.t+=dt;if(st=='done'&&auto<AUTO&&((gapT-=dt)<0||(hit&&gapT<.35))){sprout();gapT=playing||spotOn()?1.2:.55}reb+=dt;finT+=dt;
- warpV=st=='fly'?46*ss(.1,1.6,T)*(1-ss(3,5.4,T)):0;warp+=warpV*dt;srdce=cl(srdce+(konecHry?dt/4:-dt/1.5));
+ warpV=st=='fly'?46*ss(.1,1.6,T)*(1-ss(3,5.4,T)):0;warp+=warpV*dt;srdce=cl(srdce+(konecHry&&finT<7.5?dt/4:-dt/2.5));  // srdce se složí, chvíli tluče a rozplyne se
  if(met){met.t+=dt;if(met.t>.95)met=null}else if((dalsi-=dt)<0&&ax){dalsi=3+R()*5;const sm=R()<.5?-1:1,w=as<1?9:24;met={t:0,d:nrm(add(add([0,0,0],rt,sm),up,-.35-R()*.4)),o:add(add(add([0,4,0],ax,-50),rt,-sm*(w*(.5+R()*.7))),up,9+R()*13)}}
  burst*=exp(-dt*1.1);if(wave)wave+=dt*.9;if(wave>4)wave=0;
  const mf=frame();if(mf.head)head=mf.head;
