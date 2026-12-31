@@ -72,10 +72,10 @@ Love me (No-no-no-no-no, yeah-yeah, oh baby)
 Love me (Oh, love me)
 Love me (Love me, love me)
 Love me, oh baby (Love me)`;  // bez časů se verše rozloží po úseku; přesný čas: [00:12.50] Verš
-const UKAZKA_OD = 2;    // kterým veršem začíná ukázka ze Spotify (bez přihlášení)
+const UKAZKA_OD = 5;    // kterým veršem začíná ukázka ze Spotify (bez přihlášení)
 const UKAZKA_VERSU = 8; // kolik veršů v ní zazní
 // naměřeno z ukázky: kdy začíná verš a kdy ozvěna v závorce (vteřiny)
-const UKAZKA_CASY = [[0], [2.99], [5.97, 6.7], [8.96, 10.4], [11.94, 13.4], [14.93, 15.6], [17.91, 18.8], [20.9, 22.3]];
+const UKAZKA_CASY = [[0, 1.5], [2.99, 3.7], [5.97, 6.7], [8.96, 10.4], [11.94, 13.4], [14.93, 15.6], [17.91, 18.8], [20.9, 22.3]];
 const PREDSTIH = 0.75; // o kolik dřív slova vyletí, aby dosedla se zpěvem
 const UPRAVA = false; // true = ukáže tlačítka pro přípravu
 const DAREK = false; // tlačítka pro přípravu ukáže adresa stránky s #uprava na konci
@@ -308,9 +308,9 @@ function verse(){let s=now();const c=!has&&dur&&dur<PREVIEW?dur:0;if(s!=null&&c!
  if(i<0||!song[i][1])return;const d=document.createElement('div'),ws=song[i][1].split(/\s+/),room=(song[i+1]?.[0]??s+5)-s,step=min(130,room*450/ws.length);
  for(const w of ws){const e=document.createElement('span');e.textContent=w;d.append(e,' ')}box.append(d);if(calm)return;
  const h=proj(head),hx=(h[0]+1)/2*W,hy=(1-h[1])/2*H;burst=max(burst,.3);
- const oz=ws.findIndex(w=>w[0]=='('),pauza=song[i][2]&&oz>0?(song[i][2]-song[i][0])*1000-oz*step:0;
+ const oz=ws.findIndex(w=>w[0]=='('),pauza=song[i][2]&&oz>0?(song[i][2]-song[i][0])*1000-oz*step:0,vic=pauza&&ws.length-oz>3?110:0;  // dlouhá ozvěna se rozloží po zpěvu
  [...d.children].map(e=>[e,e.getBoundingClientRect()]).forEach(([e,b],n)=>{const x=hx-b.x-b.width/2,y=hy-b.y-b.height/2,c=(n%2?1:-1)*(50+R()*70);
-  e.animate([{transform:`translate(${x}px,${y}px) scale(.05)`,opacity:0},{transform:`translate(${x*.55+c}px,${y*.6-30}px) scale(1.45) rotate(${c*.12}deg)`,opacity:1,offset:.5},{transform:'none',opacity:1}],{duration:850,delay:n*step+(oz>0&&n>=oz?pauza:0),easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'})})}
+  e.animate([{transform:`translate(${x}px,${y}px) scale(.05)`,opacity:0},{transform:`translate(${x*.55+c}px,${y*.6-30}px) scale(1.45) rotate(${c*.12}deg)`,opacity:1,offset:.5},{transform:'none',opacity:1}],{duration:850,delay:n*step+(oz>0&&n>=oz?pauza+(n-oz)*vic:0),easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'})})}
 /* výběr úseku: klepneš, když začne, a znovu, když skončí */
 let ps=0;const keepPart=()=>{try{localStorage.lilieUsek2=JSON.stringify([from,end])}catch{}};
 $('part').onclick=()=>{const s=now(),say=t=>$('err').textContent=t,lab=t=>$('part').textContent=t;
