@@ -72,11 +72,19 @@ Love me (No-no-no-no-no, yeah-yeah, oh baby)
 Love me (Oh, love me)
 Love me (Love me, love me)
 Love me, oh baby (Love me)`;  // bez časů se verše rozloží po úseku; přesný čas: [00:12.50] Verš
-const UKAZKA_OD = 5;    // kterým veršem začíná ukázka ze Spotify (bez přihlášení)
+const UKAZKA_OD = 7;    // kterým veršem začíná ukázka ze Spotify (bez přihlášení)
 const UKAZKA_VERSU = 8; // kolik veršů v ní zazní
-// naměřeno z ukázky: kdy začíná verš a kdy ozvěna v závorce (vteřiny)
-const UKAZKA_CASY = [[0, 1.5], [2.99, 3.7], [5.97, 6.7], [8.96, 10.4], [11.94, 13.4], [14.93, 15.6], [17.91, 18.8], [20.9, 22.3]];
-const PREDSTIH = 0.75; // o kolik dřív slova vyletí, aby dosedla se zpěvem
+// kdy v ukázce zazní každé slovo (vteřiny), jeden řádek = jeden verš
+const UKAZKA_CASY = [
+ [0, .4, 1.5, 1.7, 1.9, 2.05, 2.2, 2.35],
+ [2.95, 3.3, 4.85, 5.1],
+ [5.95, 6.35, 6.9, 7.6, 8.1],
+ [8.9, 9.4, 10.6, 11.1],
+ [12.1, 12.5, 13.3, 13.5, 13.7, 13.85, 14, 14.15],
+ [14.9, 15.1, 15.3, 15.7, 16.7, 17],
+ [17.9, 18.3, 18.8, 19.3, 20.1],
+ [20.9, 21.3, 22.3, 22.6, 22.9, 23.2]];
+const PREDSTIH = 0.6; // o kolik dřív slova vyletí, aby dosedla se zpěvem
 const UPRAVA = false; // true = ukáže tlačítka pro přípravu
 const DAREK = false; // tlačítka pro přípravu ukáže adresa stránky s #uprava na konci
 /* ========================== */
@@ -300,7 +308,7 @@ if(SPOTIFY&&!HUDBA){$('spot').hidden=false;const fail=()=>{spotDead=true;$('spot
 /* text: slova vyletují z květu přesně podle času písničky */
 let words=TEXT,song=[],line=-1,free=false,clip=0;const ZN=/\[(\d+):(\d+(?:\.\d+)?)\]/g;
 const setWords=t=>{words=t;song=[];for(const l of t.split('\n')){const v=l.replace(ZN,'').trim();for(const m of l.matchAll(ZN))song.push([m[1]*60+ +m[2],v])}free=!song.length;if(free&&t.trim()){const v=t.split('\n').map(l=>l.trim()).filter(Boolean).slice(...(clip&&t.trim()===TEXT.trim()?[UKAZKA_OD-1,UKAZKA_OD-1+UKAZKA_VERSU]:[0])),n=v.map(()=>1),all=n.reduce((a,b)=>a+b),len=clip?clip/1000:end?end-from:v.length*4,o0=clip?0:from;
-  for(let o=o0;o<(clip?1:end||from+900);o+=len){let q=o;v.forEach((l,i)=>{const c=clip&&t.trim()===TEXT.trim()&&UKAZKA_CASY[i];song.push(c?[c[0],l,c[1]]:[q,l]);q+=n[i]/all*len});if(end||clip)break}}
+  for(let o=o0;o<(clip?1:end||from+900);o+=len){let q=o;v.forEach((l,i)=>{const c=clip&&t.trim()===TEXT.trim()&&UKAZKA_CASY[i];song.push(c?[c[0],l,c]:[q,l]);q+=n[i]/all*len});if(end||clip)break}}
  song.sort((a,b)=>a[0]-b[0]);line=-1;$('words').textContent=t.trim()?'Upravit text':'Přidat text';$('save').hidden=!(t.trim()||has)};
 function verse(){let s=now();const c=!has&&dur&&dur<PREVIEW?dur:0;if(s!=null&&c!==clip){clip=c;setWords(words)}if(end&&s!=null&&s>=end&&!(!has&&dur<PREVIEW)&&performance.now()-jumped>1200){if(rows){$('next').textContent='Úsek skončil. Verše, které v něm zazněly, mají čas. Dej Hotovo.';zapis();endTap();stop();if(!has&&spot)spot.pause();return}if(st=='idle'){jump();s=from}else{dohrano();s=null}}let i=-1;const u=/^#ukazka$/m.test(words);if(s!=null&&u&&!clip&&s>=30&&st!='idle'){dohrano();s=null}if(s!=null)konecHry=false;if(s!=null&&(!clip||free||u))while(i+1<song.length&&song[i+1][0]<=s+PREDSTIH)i++;else if(!konecHry&&s==null&&line>=0&&(has?!au.ended:true)&&st!='idle')return;
  if(i>=0&&s-song[i][0]>9)i=-1;if(i===line)return;line=i;const box=$('verse');
@@ -308,9 +316,9 @@ function verse(){let s=now();const c=!has&&dur&&dur<PREVIEW?dur:0;if(s!=null&&c!
  if(i<0||!song[i][1])return;const d=document.createElement('div'),ws=song[i][1].split(/\s+/),room=(song[i+1]?.[0]??s+5)-s,step=min(130,room*450/ws.length);
  for(const w of ws){const e=document.createElement('span');e.textContent=w;d.append(e,' ')}box.append(d);if(calm)return;
  const h=proj(head),hx=(h[0]+1)/2*W,hy=(1-h[1])/2*H;burst=max(burst,.3);
- const oz=ws.findIndex(w=>w[0]=='('),pauza=song[i][2]&&oz>0?max(0,(song[i][2]-PREDSTIH-s)*1000-oz*step):0,vic=pauza&&ws.length-oz>3?110:0;  // dlouhá ozvěna se rozloží po zpěvu
+ const cas=song[i][2];
  [...d.children].map(e=>[e,e.getBoundingClientRect()]).forEach(([e,b],n)=>{const x=hx-b.x-b.width/2,y=hy-b.y-b.height/2,c=(n%2?1:-1)*(50+R()*70);
-  e.animate([{transform:`translate(${x}px,${y}px) scale(.05)`,opacity:0},{transform:`translate(${x*.55+c}px,${y*.6-30}px) scale(1.45) rotate(${c*.12}deg)`,opacity:1,offset:.5},{transform:'none',opacity:1}],{duration:850,delay:n*step+(oz>0&&n>=oz?pauza+(n-oz)*vic:0),easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'})})}
+  e.animate([{transform:`translate(${x}px,${y}px) scale(.05)`,opacity:0},{transform:`translate(${x*.55+c}px,${y*.6-30}px) scale(1.45) rotate(${c*.12}deg)`,opacity:1,offset:.5},{transform:'none',opacity:1}],{duration:850,delay:cas?max(n*60,(cas[n]-PREDSTIH-s)*1000):n*step,easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'})})}
 /* výběr úseku: klepneš, když začne, a znovu, když skončí */
 let ps=0;const keepPart=()=>{try{localStorage.lilieUsek2=JSON.stringify([from,end])}catch{}};
 $('part').onclick=()=>{const s=now(),say=t=>$('err').textContent=t,lab=t=>$('part').textContent=t;
