@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="cs"><head><meta charset="utf-8">
 <title>Lilie ve vesmíru</title>
+<meta property="og:title" content="Lilie ve vesmíru"><meta property="og:description" content="Zapni si zvuk a dej START"><meta property="og:type" content="website"><meta property="og:url" content="https://zikotcz.github.io/galery/"><meta property="og:image" content="https://zikotcz.github.io/galery/nahled.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="An interactive 3D greeting in Czech. Tap to fly through a purple particle space to a slowly turning galaxy, where a glowing pink lily grows from the centre and blooms. Drag to look around, pinch or scroll to zoom, touch the petals to move them, tap the lily to make it bloom again and tap the space around it to plant more lilies. A person can add their own song file, and the flowers then move to its beat. Also known as a space flower, 3D lily or galaxy flower.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap">
@@ -116,8 +117,12 @@ const NEB=prog(`layout(location=0)in vec2 p;uniform vec3 X,Y,Z;uniform vec2 f;ou
 `in vec3 d;out vec4 o;uniform float t;
 float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){vec3 v=normalize(d)*2.1+9.;v.x+=t*.012;v+=.55*(vec3(n(v*1.7),n(v*1.7+31.),n(v*1.7+57.))-.5);float a=n(v)*.55+n(v*2.1+3.)*.3+n(v*4.3)*.15,b=n(v*1.3+21.)*.65+n(v*2.9)*.35;
- vec3 c=mix(vec3(.065,.018,.17),vec3(.30,.09,.60),smoothstep(.36,.78,a));c+=vec3(.42,.07,.42)*pow(smoothstep(.45,.85,b),1.5)*.6;c+=vec3(.10,.10,.42)*smoothstep(.55,.9,1.-a)*.35;
+const mat3 RT=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
+void main(){vec3 e=normalize(d),v=e*1.5+9.;v.x+=t*.012;vec3 q=RT*v*1.7;vec3 z=vec3(n(q),n(q+31.),n(q+57.))-.5;v+=1.15*z;
+ float a1=n(v),a2=n(RT*v*2.1+3.),a3=n(RT*RT*v*4.4+7.),a4=n(RT*v*9.+11.),a=a1*.5+a2*.27+a3*.15+a4*.08,b=n(RT*v*1.2+21.)*.55+a2*.2+a3*.15+a4*.1;
+ float vl=pow(1.-abs(a2*.6+a3*.4-.5)*2.,7.),cloud=smoothstep(.34,.76,a);
+ vec3 c=mix(vec3(.038,.012,.115),vec3(.25,.075,.52),cloud);c+=vec3(.46,.07,.40)*pow(smoothstep(.42,.86,b),1.7)*.62;c+=vec3(.05,.12,.42)*smoothstep(.5,.88,1.-a)*.4;
+ c+=mix(vec3(.30,.12,.60),vec3(.62,.20,.55),b)*vl*cloud*.42;c*=.5+.32*smoothstep(.22,.6,a3*.5+a1*.5);c=c/(1.+c*.55);
  o=vec4(c+(h(vec3(gl_FragCoord.xy,1.))-.5)/160.,1.);}`);
 
 /* plátky a listy: jeden zakřivený tvar, vše se počítá na grafické kartě */
@@ -229,6 +234,21 @@ const STT=mesh(d,4);
 /* druhy lilií: okraj a pruh */
 const KINDS=[['#fff0fb','#e0188c'],['#f4ecff','#8a3df0'],['#ffffff','#f3dcff'],['#ffe3ef','#ff5a8f']].map(k=>k.map(h=>hx(h).map(v=>v**1.25)));
 
+/* záře: jasná místa obrazu se zmenší, rozostří a přičtou zpátky */
+const BLO=prog(`layout(location=0)in vec2 p;out vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}`,
+`in vec2 v;out vec4 o;uniform sampler2D s;uniform vec2 d;uniform int mode;uniform float k;void main(){vec3 c=vec3(0.);
+ if(mode==0){c=(texture(s,v+d).rgb+texture(s,v-d).rgb+texture(s,v+vec2(d.x,-d.y)).rgb+texture(s,v+vec2(-d.x,d.y)).rgb)*.25;float l=max(c.r,max(c.g,c.b));c*=smoothstep(k,k+.45,l);}
+ else if(mode==1)c=texture(s,v).rgb*.227+(texture(s,v+d*1.385).rgb+texture(s,v-d*1.385).rgb)*.316+(texture(s,v+d*3.231).rgb+texture(s,v-d*3.231).rgb)*.0703;
+ else c=texture(s,v).rgb*k;o=vec4(c,1.);}`);
+const bt=[],bs=(i,w,h,f)=>{let b=bt[i];if(!b){b=bt[i]={t:g.createTexture(),f:f?g.createFramebuffer():null}}if(b.w!==w||b.h!==h){b.w=w;b.h=h;g.bindTexture(g.TEXTURE_2D,b.t);g.texImage2D(g.TEXTURE_2D,0,g.RGB8,w,h,0,g.RGB,g.UNSIGNED_BYTE,null);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);if(f){g.bindFramebuffer(g.FRAMEBUFFER,b.f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,b.t,0);g.bindFramebuffer(g.FRAMEBUFFER,null)}}return b};
+function bloom(sila){if(kv<.75)return;const w=cv.width,h=cv.height,w4=max(1,w>>2),h4=max(1,h>>2),w16=max(1,w>>4),h16=max(1,h>>4);
+ const A=bs(0,w,h),b=bs(1,w4,h4,1),c=bs(2,w4,h4,1),e=bs(3,w16,h16,1),f=bs(4,w16,h16,1);
+ g.bindTexture(g.TEXTURE_2D,A.t);g.copyTexSubImage2D(g.TEXTURE_2D,0,0,0,0,0,w,h);
+ g.disable(g.DEPTH_TEST);g.depthMask(false);g.disable(g.BLEND);const u=use(BLO);g.uniform1i(u.s,0);g.bindVertexArray(QUAD.a);
+ const go=(m,z,k,dx,dy,kam)=>{g.bindFramebuffer(g.FRAMEBUFFER,kam?kam.f:null);g.viewport(0,0,kam?kam.w:w,kam?kam.h:h);g.bindTexture(g.TEXTURE_2D,z.t);g.uniform1i(u.mode,m);g.uniform1f(u.k,k);g.uniform2f(u.d,dx,dy);g.drawArrays(g.TRIANGLE_STRIP,0,4)};
+ go(0,A,.6,1/w,1/h,b);go(1,b,0,1/w4,0,c);go(1,c,0,0,1/h4,b);
+ go(0,b,-1,1/w4,1/h4,e);go(1,e,0,1/w16,0,f);go(1,f,0,0,1/h16,e);go(1,e,0,2/w16,0,f);go(1,f,0,0,2/h16,e);
+ g.enable(g.BLEND);g.blendFunc(g.ONE_MINUS_DST_COLOR,g.ONE);go(2,b,.3*sila,0,0);go(2,e,.34*sila,0,0);g.depthMask(true);g.enable(g.DEPTH_TEST)}
 let W,H,D,st='idle',T=0,clock=0,last=0,yaw=0,vy=0,pit=.2,zoom=1,M,eye,ax,rt,up,F,as,wave=0,wc=[0,0,0],burst=0,reb=9,sway=0;
 const plants=[];
 let kv=1,tm=16,kl=0;  // kv: jemnost obrazu, na pomalém zařízení se sama sníží
@@ -300,6 +320,7 @@ function frame(){
  if(met){g.uniform3fv(u.wc,add(met.o,met.d,met.t*34));g.uniform3fv(u.ax,met.d);pts(6,MET,sin(min(1,met.t/.95)*PI));g.uniform3fv(u.wc,wc);g.uniform3fv(u.ax,ax)}
  pts(4,SPI,ss(BOOM+1.5,BOOM+3.5,T)*(1-.6*ss(12,14.5,T)));
  u=use(GLI);g.uniformMatrix4fv(u.M,false,M);g.uniform1f(u.px,px);g.uniform1f(u.t,clock);if(mf.form>.93)lily(mf,true);for(const p of fl)if(p.gr>.3)lily(p,true);
+ bloom((1+kick*.35)*(calm||po<-.3||po>2.5?1:.45+.55*ss(.6,2.5,po)));
  return mf}
 let head=[0,4.7,0];
 function finish(){st='done';T=END;B.className='done';if(calm)while(auto<AUTO)sprout()}
@@ -403,7 +424,7 @@ function tap(x,y){const nx=x/W*2-1,ny=1-y/H*2,h=proj(head);B.classList.add('used
  if(Math.hypot((nx-h[0])*as,ny-h[1])<F*2.3/h[2]){if(reb>2.5){reb=0;burst=1}tajT=6;if(calm){taj=1;setTimeout(()=>{taj=0;frame()},5000)}wc=[0,0,0];wave=.001}
  else{const d=add(add(ax.map(v=>-v),rt,nx*as/F),up,ny/F);const k=d[1]<-.02?-eye[1]/d[1]:40,w=add(eye,d,min(k,40));wc=[w[0],0,w[2]];wave=.001;plant(w)}
  if(calm)frame()}
-function tick(n){if(n-last<250){tm+=(n-last-tm)*.05;if(tm>27&&kv>.55&&n-kl>1500&&n>3000){kv-=.15;kl=n;size()}}const dt=min(.05,(n-last)/1000);last=n;clock+=dt;const hit=listen(dt);verse();if(st=='fly'){const b=T<BOOM;T+=dt;if(b&&T>=BOOM){wc=[0,0,0];wave=.001}if(T>=END)finish()}
+function tick(n){if(n-last<250){tm+=(n-last-tm)*.05;if(tm>27&&kv>.55&&n-kl>1500&&n>3000){kv-=.15;kl=n;size()}}const dt=min(.05,(n-last)/1000);last=n;clock+=dt;const hit=listen(dt);verse();if(st=='fly'){const b=T<BOOM;T+=dt;if(b&&T>=BOOM){try{navigator.vibrate?.([60,40,220])}catch{}wc=[0,0,0];wave=.001}if(T>=END)finish()}
  yaw+=vy*dt;vy*=exp(-dt*2.5);if(ptr.size)vy*=exp(-dt*12);sway+=((st=='done'?sin(clock*.22)*.4:0)-sway)*(1-exp(-dt*.5));
  for(const p of plants)p.t+=dt;if(st=='done'&&auto<AUTO&&((gapT-=dt)<0||(hit&&gapT<.35))){sprout();gapT=playing||spotOn()?1.2:.55}reb+=dt;finT+=dt;
  warpV=st=='fly'?46*ss(.1,1.6,T)*(1-ss(3,5.4,T)):0;warp+=warpV*dt;srdce=cl(srdce+(srdceCas()||konecHry&&finT<3?dt/3.2:-dt/2.5));  // srdce se složí, chvíli tluče a rozplyne se
