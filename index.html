@@ -108,6 +108,16 @@ void main(){vec3 N=normalize(n),V=normalize(eye-w);float s=v.x,a=abs(v.y);if(dot
  float d=dot(N,key),wr=max(d*.6+.4,0.),fr=pow(1.-max(dot(N,V),0.),2.6),sp=pow(max(dot(N,normalize(key+V)),0.),26.);
  vec3 l=vec3(.98,.9,.95)*wr+vec3(.36,.2,.62)*(.55-.45*N.y)+vec3(.13,.08,.2);
  o=vec4((c*l+vec3(.62,.36,1.)*fr*(kind<.5?.55:.4)+sp*.22+c*glow)*fade,1.);}`);
+/* květy z hvězdiček: plné tvary se kreslí jen do hloubky, aby bližší plátek zakryl vzdálenější, a vidět jsou jen hvězdy na jejich povrchu */
+const TWK=`float a=.5+.5*pow(.5+.5*sin(t*(1.+r.x*2.6)+r.y*90.),2.);float big=step(.955,r.y),z=(.011+.017*r.x+.045*big)*sz*px/gl_Position.w;if(z<1.5){a*=max(z/1.5,.3);z=1.5;}gl_PointSize=min(z,48.);gl_Position.z-=.0012*gl_Position.w;`;
+const STF=`in vec4 vc;out vec4 o;void main(){vec2 p=abs(gl_PointCoord-.5)*2.;float d=length(p),k=smoothstep(1.,.15,d)*(.7+.6*smoothstep(.45,0.,d)),c=(exp(-p.x*16.)*smoothstep(1.,0.,p.y)+exp(-p.y*16.)*smoothstep(1.,0.,p.x))+1.3*smoothstep(.4,0.,d);o=vec4(vc.rgb*mix(k,c,vc.a),1.);}`;
+const SPE=prog(`layout(location=0)in vec4 q;${BLADE}uniform vec3 eye,key,edge,band;uniform float kind,open,px,sz,glow;out vec4 vc;
+void main(){float s=q.x,u=q.y,a0=abs(u);vec2 r=q.zw;vec3 w=blade(s,u),n=cross(blade(min(s+.012,.995),u)-blade(max(s-.012,0.),u),blade(min(s,.985),u+.03)-blade(min(s,.985),u-.03));
+ vec3 N=normalize(n+1e-6),V=normalize(eye-w);if(dot(N,V)<0.)N=-N;vec3 c;
+ if(kind<.5){float m=(1.-smoothstep(.05,.92,a0))*smoothstep(.03,.26,s)*(1.-smoothstep(.5,1.,s));c=mix(edge,band,.42+.55*m);c*=.62+.5*m;c=mix(vec3(.62,.72,.25),c,smoothstep(.02,.17,s));c=mix(mix(c,vec3(.42,.6,.3),.4),c,open);}
+ else c=mix(vec3(.08,.62,.36),vec3(.34,.95,.5),s*.6+.3*a0);
+ c*=.3+.8*max(dot(N,key)*.6+.4,0.)+glow;c+=vec3(.5,.3,.9)*pow(1.-max(dot(N,V),0.),2.6)*.4;
+ gl_Position=M*vec4(w,1.);${TWK}vc=vec4(mix(c,vec3(1.,.95,1.),big*.6)*a,big);}`,STF);
 /* třpyt na plátcích */
 const GLI=prog(`layout(location=0)in vec4 q;${BLADE}uniform float px,k,burst;uniform vec3 tint;out vec3 c;void main(){vec3 w=blade(q.x,q.y);float f=fract(q.w*7.+t*.09);vec3 dr=vec3(sin(q.w*50.+t),1.2,cos(q.w*70.+t*.8));
  if(q.w<.22)w+=dr*f*.75;w+=(w-O)*burst*(.25+q.z*1.6)+dr*burst*.5*q.z;w+=normalize(w-O+.001)*.012;gl_Position=M*vec4(w,1.);gl_Position.z-=.0006*gl_Position.w;float tw=pow(.5+.5*sin(t*(1.5+q.z*3.)+q.w*90.),4.);float a=(q.w<.22?.8*(1.-f):.04+.96*tw*tw)*k;float z=(.014+.034*q.z*q.z*q.z)*px/gl_Position.w;if(z<1.3){a*=max(z/1.3,.25);z=1.3;}gl_PointSize=min(z,40.);c=mix(tint,vec3(1.),q.z)*a;}`,
@@ -117,6 +127,10 @@ const TUB=prog(`layout(location=0)in vec2 q;uniform mat4 M;uniform vec3 A,Bb,C,D
 vec3 bz(float t){float u=1.-t;return u*u*u*A+3.*u*u*t*Bb+3.*u*t*t*C+t*t*t*D;}
 void main(){float t=q.x*g;vec3 T=normalize(bz(min(t+.01,1.))-bz(max(t-.01,0.))+1e-5),S=normalize(cross(T,abs(T.y)>.95?vec3(1,0,0):vec3(0,1,0))),U=cross(S,T);n=S*cos(q.y)+U*sin(q.y);float r=mix(r0,r1,q.x);if(bulge>.5)r=r0*pow(max(sin(q.x*3.1416),0.),.6);w=bz(t)+n*r;v=q.x;gl_Position=M*vec4(w,1.);}`,
 `in vec3 n,w;in float v;out vec4 o;uniform vec3 eye,key,c0,c1;uniform float fade;void main(){vec3 N=normalize(n),V=normalize(eye-w);float f=pow(1.-max(dot(N,V),0.),2.);vec3 c=mix(c0,c1,v);o=vec4((c*(max(dot(N,key)*.6+.4,0.)+vec3(.3,.18,.42))+vec3(.5,.3,.95)*f*.45+pow(max(dot(N,normalize(key+V)),0.),30.)*.25)*fade,1.);}`);
+const STU=prog(`layout(location=0)in vec4 q;uniform mat4 M;uniform vec3 A,Bb,C,D,c0,c1;uniform float g,r0,r1,bulge,px,t,sz;out vec4 vc;
+vec3 bz(float t){float u=1.-t;return u*u*u*A+3.*u*u*t*Bb+3.*u*t*t*C+t*t*t*D;}
+void main(){float b=q.x*g;vec2 r=q.zw;vec3 T=normalize(bz(min(b+.01,1.))-bz(max(b-.01,0.))+1e-5),S=normalize(cross(T,abs(T.y)>.95?vec3(1,0,0):vec3(0,1,0))),U=cross(S,T);float R=mix(r0,r1,q.x);if(bulge>.5)R=r0*pow(max(sin(q.x*3.1416),0.),.6);
+ vec3 w=bz(b)+(S*cos(q.y)+U*sin(q.y))*R*1.08;gl_Position=M*vec4(w,1.);${TWK}vc=vec4(mix(mix(c0,c1,q.x)*1.9+.08,vec3(1.),big*.5)*a,big);}`,STF);
 /* částice prostoru: 0 galaxie, 1 vzduch kolem, 2 přílet, 3 hvězdy, 4 spirála kolem stonku */
 const PT=prog(`layout(location=0)in vec3 p;layout(location=1)in vec3 c;layout(location=2)in vec2 q;uniform mat4 M;uniform float t,px,show,wave,grow;uniform vec3 wc,ax,rt,up;uniform int mode;out vec3 vc;
 void main(){vec3 w=p;float a=show,s=q.x,k=q.y;
@@ -154,6 +168,10 @@ const grid=(n,m,f)=>{const o=[];for(let i=0;i<n;i++)for(let j=0;j<m;j++)for(cons
 const LEAF=grid(30,12,(s,u)=>[s,u*2-1]),PIPE=grid(20,8,(s,u)=>[s,u*TAU]);
 d=[];for(let i=0;i<1500;i++)d.push(.04+R()*.95,(R()<.5?-1:1)*(R()<.3?1-R()**2*.18:R()),R(),R());
 const GLT=mesh(d,4);
+d=[];while(d.length<3400*4){const s=.02+R()*.97;if(R()>.12+1.4*Math.pow(s,.72)*Math.pow(1-s,.62))continue;const e=R(),u=e<.24?1-R()**2*.07:e<.3?R()*.04:R();d.push(s,(R()<.5?-1:1)*u,R(),R())}
+const STP=mesh(d,4);
+d=[];for(let i=0;i<1100;i++)d.push(R(),R()*TAU,R(),R());
+const STT=mesh(d,4);
 
 /* druhy lilií: okraj a pruh */
 const KINDS=[['#fff0fb','#e0188c'],['#f4ecff','#8a3df0'],['#ffffff','#f3dcff'],['#ffe3ef','#ff5a8f']].map(k=>k.map(h=>hx(h).map(v=>v**1.25)));
@@ -165,7 +183,8 @@ const proj=w=>{const c=[0,1,2,3].map(r=>w[0]*M[r]+w[1]*M[4+r]+w[2]*M[8+r]+M[12+r
 const bz=(p,t)=>{const u=1-t;return[0,1,2].map(i=>u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i])};
 let kick=0,dance=0,danceV=0,side=1,voice=0,beats=0;
 let cur;const use=p=>{if(cur!==p){g.useProgram(p.p);cur=p}return p.u};
-const tube=(P,gr,r0,r1,bulge,c0,c1)=>{const u=use(TUB);['A','Bb','C','D'].forEach((k,i)=>g.uniform3fv(u[k],P[i]));g.uniform1f(u.g,gr);g.uniform1f(u.r0,r0);g.uniform1f(u.r1,r1);g.uniform1f(u.bulge,bulge);g.uniform3fv(u.c0,c0);g.uniform3fv(u.c1,c1);g.bindVertexArray(PIPE.a);g.drawArrays(g.TRIANGLES,0,PIPE.n)};
+let hv=0,mnoz=1;  // hv: 1 = kreslí se hvězdičky
+const tube=(P,gr,r0,r1,bulge,c0,c1)=>{const u=use(hv?STU:TUB);['A','Bb','C','D'].forEach((k,i)=>g.uniform3fv(u[k],P[i]));g.uniform1f(u.g,gr);g.uniform1f(u.r0,r0);g.uniform1f(u.r1,r1);g.uniform1f(u.bulge,bulge);g.uniform3fv(u.c0,c0);g.uniform3fv(u.c1,c1);if(hv){g.uniform1f(u.sz,mnoz*(P.stem?1.25:1));g.bindVertexArray(STT.a);g.drawArrays(g.POINTS,0,Math.round((bulge?110:P.stem?1100*gr:150)*(mnoz<1?.45:1)));return}g.bindVertexArray(PIPE.a);g.drawArrays(g.TRIANGLES,0,PIPE.n)};
 const blade=(u,b)=>{g.uniform3fv(u.O,b.O);g.uniform3fv(u.X,b.X);g.uniform3fv(u.Y,b.Y);g.uniform3fv(u.Z,b.Z);for(const k of['az','ca','cb','len','wid','cup','wrap'])g.uniform1f(u[k],b[k])};
 const frameOf=(Y,fw)=>{const X=nrm(crs(Y,fw));return[X,crs(X,Y)]};
 
@@ -180,9 +199,9 @@ function lily(f,glit){
  const bs=ss(.45,1,f.gr);if(bs>.01)for(let i=0;i<6;i++){const inn=i%2,op=ss(inn*.12,.86+inn*.14,f.op);
   bl.push({O:q,X,Y:ax2,Z,az:i*TAU/6+PI/6,ca:lp(.42,.36,op),cb:lp(-.86,1.62+(inn?0:.18),op)+sin(clock*1.1+i*1.7)*.035*op-(kick*.3-voice*.1)*op,len:lp(.62,1,op)*3.05*s*bs*(inn?1:.97),wid:inn?.235:.17,cup:lp(.5,.3,op),wrap:1-ss(0,.35,op),kind:0,op,i})}
  if(glit){const u=use(GLI);g.uniform3fv(u.tint,f.k==2?LIL:PNK);g.bindVertexArray(GLT.a);for(const b of bl){if(b.kind&&!f.main)continue;blade(u,b);g.uniform1f(u.k,b.kind?.35:.25+.6*f.op);g.uniform1f(u.burst,f.main&&!b.kind?burst:0);g.drawArrays(g.POINTS,0,b.kind?200:f.main?900:140)}return}
- tube(P,f.gr,.075*s,.05*s,0,[.10,.30,.17],[.30,.55,.28]);
- const u=use(PET);g.bindVertexArray(LEAF.a);g.uniform3fv(u.edge,KINDS[f.k][0]);g.uniform3fv(u.band,KINDS[f.k][1]);
- for(const b of bl){blade(u,b);g.uniform1f(u.kind,b.kind);g.uniform1f(u.open,b.kind?1:ss(.0,.6,b.op));g.uniform1f(u.seed,(b.i||0)*7.3);g.uniform1f(u.glow,b.kind?.05:.04+kick*.1+burst*.25*(f.main?1:0));g.drawArrays(g.TRIANGLES,0,LEAF.n)}
+ mnoz=f.main?1:.72;P.stem=1;tube(P,f.gr,.075*s,.05*s,0,[.10,.30,.17],[.30,.55,.28]);
+ const u=use(hv?SPE:PET);g.bindVertexArray(hv?STP.a:LEAF.a);if(hv)g.uniform1f(u.sz,mnoz);g.uniform3fv(u.edge,KINDS[f.k][0]);g.uniform3fv(u.band,KINDS[f.k][1]);
+ for(const b of bl){blade(u,b);g.uniform1f(u.kind,b.kind);g.uniform1f(u.open,b.kind?1:ss(.0,.6,b.op));g.uniform1f(u.seed,(b.i||0)*7.3);g.uniform1f(u.glow,b.kind?.05:.04+kick*.1+burst*.25*(f.main?1:0));hv?g.drawArrays(g.POINTS,0,Math.round((b.kind?420:3400)*(f.main?1:.2)*min(1,.3+b.len))):g.drawArrays(g.TRIANGLES,0,LEAF.n)}
  const e=ss(.35,.95,f.op);if(e>0){const at=(r,h)=>add(add(q,ax2,h*s*e),r,s*e),dirA=a=>add(X.map(v=>v*cos(a)),Z,sin(a));
   for(let i=0;i<6;i++){const a=i*TAU/6+.5,r=dirA(a),w=sin(clock*1.4+i)*.03,A=[q,at(r.map(v=>v*.1),.8),at(r.map(v=>v*(.35+w)),1.5),at(r.map(v=>v*(.78+w)),1.95)];tube(A,1,.026*s,.017*s,0,[.55,.7,.35],[.95,.9,.8]);
    const t=add(crs(ax2,r),ax2,.25),c=A[3],h=.2*s*e;tube([add(c,t,-h),add(c,t,-h*.33),add(c,t,h*.33),add(c,t,h)],1,.055*s*e,0,1,[.62,.20,.05],[.92,.42,.10])}
@@ -205,8 +224,11 @@ function frame(){
  if(mf.op>0)glow(0,[0,4.9,0],rt,up,6.2,[.62,.2,.85],(.5+burst*.5+kick*.45+voice*.3)*mf.op);
  g.disable(g.BLEND);g.enable(g.DEPTH_TEST);
  for(const p of[PET,TUB]){u=use(p);g.uniformMatrix4fv(u.M,false,M);g.uniform3fv(u.eye,eye);g.uniform3fv(u.key,key);g.uniform1f(u.fade,1);if(u.t)g.uniform1f(u.t,clock)}
- if(mf.gr>.005)mf.head=lily(mf);for(const p of fl)if(p.gr>.005)lily(p);
+ const vse=()=>{if(mf.gr>.005)mf.head=lily(mf);for(const p of fl)if(p.gr>.005)lily(p)};
+ g.colorMask(false,false,false,false);vse();g.colorMask(true,true,true,true);
  g.enable(g.BLEND);g.depthMask(false);
+ for(const p of[SPE,STU]){u=use(p);g.uniformMatrix4fv(u.M,false,M);g.uniform1f(u.px,px);g.uniform1f(u.t,clock);if(u.eye){g.uniform3fv(u.eye,eye);g.uniform3fv(u.key,key)}}
+ hv=1;vse();hv=0;
  u=use(PT);g.uniformMatrix4fv(u.M,false,M);g.uniform1f(u.t,clock);g.uniform1f(u.px,px);g.uniform1f(u.wave,wave);g.uniform3fv(u.wc,wc);g.uniform3fv(u.ax,ax);g.uniform3fv(u.rt,rt);g.uniform3fv(u.up,up);g.uniform1f(u.grow,mf.gr);
  const pts=(m,b,k)=>{if(k<=0)return;g.uniform1i(u.mode,m);g.uniform1f(u.show,k);g.bindVertexArray(b.a);g.drawArrays(g.POINTS,0,b.n)};
  pts(3,STAR,1);pts(0,GAL,ss(.25,1,e));pts(1,AIR,ss(.6,1,e));pts(2,TUN,1-ss(.72,.98,e));pts(4,SPI,ss(4.2,5.5,T)*(1-.6*ss(11,14,T)));
